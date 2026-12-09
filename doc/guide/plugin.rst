@@ -394,6 +394,8 @@ so they do not need to be included in the parameter table.**
 
     *re-use* as many as possible!!!
 
+    The names in use are grouped by quantity in :ref:`Parameter_Names`.
+
   - use "name[n]" for multiplicity parameters, where *n* is the name of
     the parameter defining the number of shells/layers/segments, etc.
 
@@ -448,6 +450,19 @@ so they do not need to be included in the parameter table.**
     orientation dispersity to translate *qx* and *qy* to *qa*, *qb* and *qc*.
     These parameters should appear at the end of the table with the specific
     names *theta*, *phi* and for asymmetric shapes *psi*, in that order.
+
+.. _Parameter_Names:
+
+Parameter names in use
+......................
+
+The parameter names already used by the built-in models are listed below,
+grouped by the quantity they describe.  The list is kept in
+*sasmodels/parameter_categories.py*, and a test checks that every parameter
+of every model appears in it.  If your model needs a name that is not in the
+list, add it to the right category in that file.
+
+.. include:: parameter_names.inc
 
 Some models will have integer parameters, such as number of pearls in the
 pearl necklace model, or number of shells in the multi-layer vesicle model.
