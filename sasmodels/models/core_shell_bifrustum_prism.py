@@ -7,7 +7,7 @@ a good balance between accuracy and computational efficiency.
 
 Definition
 ----------
-**Geometry.** This model describes a core-shell particle with a bifrustum core and a prism shell. 
+**Geometry.** This model describes a core-shell particle with a bifrustum core and a prism shell.
 Both shapes are centered at the origin of the core-shell particle, with their symmetry axis along the c-axis.
 The orientation of the prism shell is fixed when the bifrustum core can be rotated around the c-axis by an angle :math:`\alpha` (*core_rotation*)
 and translated along the c-axis by a distance :math:`T_c` (*core_translation*) with respect to the prism shell.
@@ -16,8 +16,8 @@ and translated along the c-axis by a distance :math:`T_c` (*core_translation*) w
 
     Core-shell bifrustum-prism geometry.
 
-Both the bifrustum and prism are already existing models in SasView. 
-Note that the a axis is crossing a vertice of the polygon in the (a,b) plane of the shell prism. 
+Both the bifrustum and prism are already existing models in SasView.
+Note that the a axis is crossing a vertice of the polygon in the (a,b) plane of the shell prism.
 For further details on the bifrustum and prism models, please refer to their respective model documentations (see bifrustum.py and prism.py).
 
 **Parameters notation.** The slds are called *sld_core*, *sld_shell* and *sld_solvent* for the bifrustum core, prism shell and solvent, respectively.
@@ -49,7 +49,7 @@ The general expression for the total scattering amplitude :math:`F_{\text{cs}}(\
 .. math::
 
     F_{\text{cs}}(\mathbf{q}, \alpha, \mathbf{T_c}) = (\text{sld}_{\text{shell}} - \text{sld}_{\text{solvent}}) \cdot F_{\text{shell}}(\mathbf{q})  +
-     (\text{sld}_{\text{core}} - \text{sld}_{\text{shell}}) \cdot e^{i \mathbf{q} \cdot \mathbf{T_c}} \cdot F_{\text{core}}(R_{\alpha}(\mathbf{q})) 
+     (\text{sld}_{\text{core}} - \text{sld}_{\text{shell}}) \cdot e^{i \mathbf{q} \cdot \mathbf{T_c}} \cdot F_{\text{core}}(R_{\alpha}(\mathbf{q}))
 
 with :math:`F_{\text{shell}}(\mathbf{q})` and :math:`F_{\text{core}}(\mathbf{q})` being the form factor amplitudes of the prism and bifrustum,
 respectively, :math:`\mathbf{T_c}` being the translation vector of the bifrustum core along the c-axis with respect to the prism shell and
@@ -223,7 +223,7 @@ def _Iqabc(qa, qb, qc, sld_core, sld_shell, sld_solvent, *args):
      qa, qb, qc : float or array
     Components of the scattering vector q
     *args contains all the dimensions of core and shell particles with the shell_ and core_ prefixes.
-    Returns   
+    Returns
     -------
     _Iqabc : float or array
         Scattered intensity of the core/shell at the specific three
@@ -297,6 +297,7 @@ Iq.vectorized = True
 # For tests, better to use _split function to attrubute values to the different dimension parameters.
 
 tests = [
+    # 1D tests
     # core centred, core more contrasted than the shell
     [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
       "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
@@ -308,4 +309,36 @@ tests = [
       "core_n_sides": 4, "core_radius_polygon": 10, "core_half_height": 80, "core_truncation": 0.5,
       "core_rotation": 45, "core_translation": 10},
      [0.01, 0.1], [5.14899, 1.31752]],
+
+    # NEW: 2D, q along the a axis, for the orientations (0, 0, 0) and (0, -45, 0)
+    # used in the review of PR #792 (singular directions of the bifrustum core)
+    [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
+      "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
+      "core_n_sides": 4, "core_radius_polygon": 10, "core_half_height": 80, "core_truncation": 0.5,
+      "theta": 0, "phi": 0, "psi": 0},
+     (0.05, 0.0), 4.99316],
+    [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
+      "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
+      "core_n_sides": 4, "core_radius_polygon": 10, "core_half_height": 80, "core_truncation": 0.5,
+      "theta": 0, "phi": -45, "psi": 0},
+     (0.05/np.sqrt(2), -0.05/np.sqrt(2)), 4.99316],
+
+    # NEW: 2D, the configurations of the review of PR #792, with the default parameters,
+    # on the pixels where the artifacts appeared (singular directions of the core).
+    # shell_n_sides=3 core_n_sides=8, orientation (0, 0, 0): q along the diagonal qx = qy
+    [{"background": 0, "scale": 1, "sld_core": 126., "sld_shell": 78., "sld_solvent": 9.4,
+      "shell_n_sides": 3, "shell_radius_average": 500, "shell_length": 5000,
+      "core_n_sides": 8, "core_radius_polygon": 50, "core_half_height": 250, "core_truncation": 0.5,
+      "theta": 0, "phi": 0, "psi": 0},
+     (0.01/np.sqrt(2), 0.01/np.sqrt(2)), 25945954.],
+    # shell_n_sides=3 core_n_sides=4, orientation (0, -45, 0): q along the a axis, i.e. qx = -qy
+    [{"background": 0, "scale": 1, "sld_core": 126., "sld_shell": 78., "sld_solvent": 9.4,
+      "shell_n_sides": 3, "shell_radius_average": 500, "shell_length": 5000,
+      "core_n_sides": 4, "core_radius_polygon": 50, "core_half_height": 250, "core_truncation": 0.5,
+      "theta": 0, "phi": -45, "psi": 0},
+     (0.05/np.sqrt(2), -0.05/np.sqrt(2)), 2108560.],
+
+    # TO DO: the third configuration (shell_n_sides=3 core_n_sides=3, orientation (90, -45, 0),
+    # q along the c axis) is not tested: there q is only nearly parallel to the c axis
+    # and the parallel factor of the prism shell is not accurate yet in this case. See PR #811.
 ]

@@ -15,7 +15,7 @@ ratio :math:`t` (truncation) with :math:`t = 0` giving a sharp bipyramid and :ma
 
 .. figure:: img/bifrustum-doc.png
 
-    Bifrustum geometry: examples with n=5, n=3 and n=15. 
+    Bifrustum geometry: examples with n=5, n=3 and n=15.
 
 The c axis is along the symmetry axis of the bifrustum.
 The a axis is crossing a vertice of the polygon in the (a,b) plane.
@@ -45,17 +45,21 @@ If a degenerate tetrahedron (volume below :math:`10^{-6}` |Ang^3|) is obtained, 
     Bifrustum divided into tetrahedra.
 
 **Form factor of a tetrahedron.** Let :math:`\mathbf{r}_0, \mathbf{r}_1, \mathbf{r}_2, \mathbf{r}_3` be the
-vertices of a tetrahedron and :math:`\mathbf{V}_k = \mathbf{r}_k - \mathbf{r}_0` (:math:`k = 1, 2, 3`) its edges.
-Any point inside is written as :math:`\mathbf{r} = \mathbf{r}_0 + u\mathbf{V}_1 + v\mathbf{V}_2 + w\mathbf{V}_3` with
+vertices of a tetrahedron. As in Yang et al. [1], the origin is placed on the vertex :math:`\mathbf{r}_0`:
+the vertices become :math:`\mathbf{v}_0 = \mathbf{0}` and :math:`\mathbf{v}_k = \mathbf{r}_k - \mathbf{r}_0`
+(:math:`k = 1, 2, 3`). The position vectors :math:`\mathbf{v}_k` are therefore also the three edges
+starting from the origin :math:`\mathbf{v}_0`.
+Any point inside is written as :math:`\mathbf{r} = \mathbf{r}_0 + u\mathbf{v}_1 + v\mathbf{v}_2 + w\mathbf{v}_3` with
 :math:`u, v, w \geq 0` and :math:`u + v + w \leq 1`. This change of variables maps the integral onto a reference
-tetrahedron, with Jacobian :math:`|\det T|`, where :math:`T = (\mathbf{V}_1\ \mathbf{V}_2\ \mathbf{V}_3)`
-(:math:`|\det T|` is six times the volume of the tetrahedron). With the projections of :math:`\mathbf{q}` on the edges
+tetrahedron, with Jacobian :math:`|\det T|`, where :math:`T = (\mathbf{v}_1\ \mathbf{v}_2\ \mathbf{v}_3)`
+(:math:`|\det T|` is six times the volume of the tetrahedron). With the projections of :math:`\mathbf{q}` on the
+vertices :math:`\mathbf{v}_k`
 
 .. math::
 
-    Q_k = \mathbf{q}\cdot\mathbf{V}_k
+    Q_k = \mathbf{q}\cdot\mathbf{v}_k
 
-The form factor amplitude of a regular tetrahedron is derived using the projection method described by Yang and al. [1].
+The form factor amplitude of a tetrahedron is derived using the projection method described by Yang et al. [1].
 
 .. math::
 
@@ -86,9 +90,12 @@ Each vertex of the bifrustum belongs to several tetrahedra. :math:`\mathbf{q}\cd
 are therefore computed once per vertex here, and reused by every tetrahedron that contains it
 (instead of being recomputed for each tetrahedron).
 
-**Singularities**: the expression of the regular tetreahedron form factor presents numerical singularities in four distinct cases, each handled analytically.
+**Singularities**: the general expression presents numerical singularities in six distinct cases, each handled analytically.
+These expressions are written with the origin at :math:`\mathbf{v}_0`; the translation phase
+:math:`e^{i\mathbf{q}\cdot\mathbf{r}_0}` must be applied, as in the general expression.
 
-**Case 1** — :math:`\mathbf{q}` perpendicular to vertex :math:`\mathbf{v}_i`
+**Case 1** — :math:`\mathbf{q}` perpendicular to vertex :math:`\mathbf{v}_i`, i.e. to the edge
+:math:`\mathbf{v}_0\mathbf{v}_i` containing the origin
 (:math:`Q_i = 0`, with :math:`Q_j, Q_k \neq 0` and :math:`Q_j \neq Q_k`):
 
 .. math::
@@ -99,7 +106,7 @@ are therefore computed once per vertex here, and reused by every tetrahedron tha
       + \frac{i(Q_j + Q_k + i Q_j Q_k)}{Q_j^2 \, Q_k^2}
     \right\}
 
-**Case 2** — :math:`\mathbf{q}` perpendicular to edge :math:`\mathbf{v}_i \mathbf{v}_j`
+**Case 2** — :math:`\mathbf{q}` perpendicular to the edge :math:`\mathbf{v}_i\mathbf{v}_j`, which does not contain the origin
 (:math:`Q_i = Q_j`, with :math:`Q_k \neq Q_i`):
 
 .. math::
@@ -110,7 +117,7 @@ are therefore computed once per vertex here, and reused by every tetrahedron tha
       - \frac{i}{Q_i^2 \, Q_k}
     \right\}
 
-**Case 3** — :math:`\mathbf{q}` perpendicular to a face
+**Case 3** — :math:`\mathbf{q}` perpendicular to the face opposite to the origin (:math:`\mathbf{v}_1 \mathbf{v}_2 \mathbf{v}_3`)
 (:math:`Q_i = Q_j = Q_k  \neq 0`):
 
 .. math::
@@ -120,8 +127,7 @@ are therefore computed once per vertex here, and reused by every tetrahedron tha
       + \frac{2i + 2Q_i - i Q_i^2}{2 Q_i^3} \exp(i Q_i)
     \right\}
 
-The formula can be expressed by three alternatives
-(i.e. :math:`Q_i = q · v_1` or :math:`Q_i = q · v_2`  or :math:`Q_i = q · v_3` ).
+Since :math:`Q_1 = Q_2 = Q_3`, any of them can be used as :math:`Q_i`.
 
 **Case 4** — :math:`\mathbf{q} \to 0` (first-order Taylor expansion):
 
@@ -131,6 +137,47 @@ The formula can be expressed by three alternatives
       + |\det(\mathbf{T})| \, \frac{i(Q_1 + Q_2 + Q_3)}{24}
 
 where the tetrahedral volume is :math:`V_\mathrm{T} = |\det(\mathbf{T})| / 6`.
+
+Cases 1 to 4 are those of Yang et al. [1]. Two other singular cases occur in the bifrustum, along its
+symmetry directions, and are added here. Without them, these directions give spurious lines in 2D.
+
+**Case 5** — :math:`\mathbf{q}` perpendicular to two vertices :math:`\mathbf{v}_i` and :math:`\mathbf{v}_j`,
+i.e. to the face :math:`\mathbf{v}_0\mathbf{v}_i\mathbf{v}_j` containing the origin
+(:math:`Q_i = Q_j = 0`, with :math:`Q_k \neq 0`).
+This is the geometry of case 3, seen from another vertex. Taking :math:`\mathbf{v}_k` as the origin,
+the three other vertices all have the projection
+:math:`\mathbf{q}\cdot(\mathbf{v}_l - \mathbf{v}_k) = 0 - Q_k = -Q_k`: this is case 3 with
+:math:`Q_i = -Q_k`. Coming back to the origin :math:`\mathbf{v}_0` multiplies the result by the
+translation phase :math:`e^{iQ_k}` (:math:`|\det T|` is unchanged), which gives
+
+.. math::
+
+    F(\mathbf{q}) = |\det(\mathbf{T})| \,
+        \frac{i\left[\exp(i Q_k) - 1 - i Q_k + Q_k^2/2\right]}{Q_k^3}
+
+**Case 6** — :math:`\mathbf{q}` perpendicular to vertex :math:`\mathbf{v}_i` and to the opposite edge
+:math:`\mathbf{v}_j\mathbf{v}_k`, i.e. to the two opposite edges :math:`\mathbf{v}_0\mathbf{v}_i` and
+:math:`\mathbf{v}_j\mathbf{v}_k` (:math:`Q_i = 0` and :math:`Q_j = Q_k \neq 0`).
+These are the conditions of case 1 and of case 2 at the same time, and both formulas are singular
+there. The expression is obtained as the limit of the case 1 formula when :math:`Q_k = Q_j + \varepsilon`,
+:math:`\varepsilon \to 0`. Its third term has no singularity and tends to :math:`i(2 + iQ_j)/Q_j^3`.
+Its first two terms diverge, but together they form a difference quotient,
+
+.. math::
+
+    i\,\frac{g(Q_j + \varepsilon) - g(Q_j)}{\varepsilon} \;\longrightarrow\; i\,g'(Q_j)
+    = \frac{i\,e^{iQ_j}(iQ_j - 2)}{Q_j^3},
+    \qquad g(x) = \frac{e^{ix}}{x^2}
+
+which gives
+
+.. math::
+
+    F(\mathbf{q}) = |\det(\mathbf{T})| \,
+        \frac{i\left[(i Q_j - 2)\exp(i Q_j) + i Q_j + 2\right]}{Q_j^3}
+
+Both expressions tend to :math:`V_\mathrm{T}` for :math:`\mathbf{q} \to 0`, and were checked against the
+general expression evaluated in high precision next to the singularity.
 
 **Orientation average**: The 1D form factor corresponds to the orientation
 average with all the possible orientations having the same probability.
@@ -160,7 +207,7 @@ And the 1D scattering intensity is calculated as:
     I(q) = \text{scale} \times V \times (\rho_\text{p} -
     \rho_\text{solvent})^2 \times P(q)
 
-where V is the volume of the tetrahedron, ρ
+where V is the volume of the bifrustum, ρ
 is the scattering length inside the volume, ρ *solvent*
 is the scattering length of the solvent, and (if the data are in absolute
 units) *scale* represents the volume fraction (which is unitless).
@@ -374,16 +421,20 @@ def fix_tetrahedron_orientations(verts, tetrahedra):
 def Fq_ortho(qa, qb, qc, V1, V2, V3):
     """
     General function that computes the form factor amplitude
-    of the tetrahedra.
+    of a tetrahedron, with its vertex V0 at the origin.
     Takes in account the singularities:
-     - 1.1, 1.2, 1.3 q perpendicular to a vertex,
-     - 2.1, 2.2, 2.3 q perpendicular to a an edge
-     - 3. q perpendicular to a to a face (face is opposite to V0)
+     - 1.1, 1.2, 1.3 Q_i = 0 (here Q_i is Q_1, Q_2 or Q_3):
+       q is perpendicular to the position vector of the vertex Vi,
+       i.e. to the edge V0Vi (V1 = r1 - r0, V2 = r2 - r0, V3 = r3 - r0)
+     - 2.1, 2.2, 2.3 Q_i = Q_j: q perpendicular to an edge ViVj
+       (edges that do not contain the vertex at the origin)
+     - 3. q perpendicular to a face (the face V1V2V3, opposite to the origin)
      - 4. q tending to 0
      Some cases are not covered in the original paper and are added here:
      - 5. q perpendicular to a face containing V0 (two Q_i = 0)
      - 6. q perpendicular to two opposite edges (Q_i = 0 and Q_j = Q_k).
     Code written by Tianjuan Yang [1], adapted by Sara Mokhtari.
+
     Parameters
     ----------
     qa, qb, qc : float
@@ -391,6 +442,7 @@ def Fq_ortho(qa, qb, qc, V1, V2, V3):
     V1, V2, V3 : array-like
         Coordinates of the three vertices of the tetrahedron
         (V0 is at the origin and not used).
+
     Returns
     -------
     scattering_amplitude :
@@ -406,7 +458,7 @@ def Fq_ortho(qa, qb, qc, V1, V2, V3):
     scattering_amplitude = np.zeros_like(Q1, dtype=complex)
 
     # Calculation at singularities
-    # 1.1 q perpendicular to vertex V1 (Q_i = 0, here Q_i is Q_1)
+    # 1.1 q perpendicular to a point's position vector  V1 (Q_i = 0, here Q_i is Q_1)
     row2 = (
         (np.abs(Q1) <= 1e-9) & (np.abs(Q2) >= 1e-9) &
         (np.abs(Q3) >= 1e-9) & (np.abs(Q2 - Q3) >= 1e-9))
@@ -419,7 +471,8 @@ def Fq_ortho(qa, qb, qc, V1, V2, V3):
               1j * Q2[row2] * Q3[row2]) /
         (Q2[row2]**2 * Q3[row2]**2))
 
-    # 1.2 q perpendicular to vertex V2 (Q_i = 0, here Q_i is Q_2)
+
+    # 1.2 q perpendicular to a point's position vector V2 (Q_i = 0, here Q_i is Q_2)
     row3 = (
         (np.abs(Q2) <= 1e-9) & (np.abs(Q1) >= 1e-9) &
         (np.abs(Q3) >= 1e-9) & (np.abs(Q1 - Q3) >= 1e-9))
@@ -432,7 +485,7 @@ def Fq_ortho(qa, qb, qc, V1, V2, V3):
               1j * Q1[row3] * Q3[row3]) /
         (Q1[row3]**2 * Q3[row3]**2))
 
-    # 1.3 q perpendicular to vertex V3 (Q_i = 0, here Q_i is Q_3)
+    # 1.3 q perpendicular to a point's position vector V3 (Q_i = 0, here Q_i is Q_3)
     row4 = (
         (np.abs(Q3) <= 1e-9) & (np.abs(Q1) >= 1e-9) &
         (np.abs(Q2) >= 1e-9) & (np.abs(Q1 - Q2) >= 1e-9))
@@ -497,6 +550,37 @@ def Fq_ortho(qa, qb, qc, V1, V2, V3):
         (2j + 2 * Q1[row8] - 1j * Q1[row8]**2) /
         (2 * Q1[row8]**3) - 1j / Q1[row8]**3)
 
+    # Cases 5 and 6 are not in the original paper. They must come after cases 1-3:
+    # the masks of cases 2.x do not check that the third Q is non-zero, so case 6 points
+    # also match case 2.x (whose formula divides by that Q) and have to be overwritten here.
+    zero1, zero2, zero3 = (np.abs(Q1) < 1e-9), (np.abs(Q2) < 1e-9), (np.abs(Q3) < 1e-9)
+    n_zero = zero1.astype(int) + zero2 + zero3
+
+    # 5. q perpendicular to the face V0ViVj, which contains the origin
+    # (Q_i = Q_j = 0, Q_k != 0).
+    # Same geometry as case 3, seen from another vertex: with Vk as origin, the three
+    # other vertices all have the projection q.(V - Vk) = -Q_k, which is case 3 with
+    # Q_i = -Q_k. Coming back to the origin V0 multiplies by the phase e^{i Q_k}.
+    # The non-zero projection is Q_k = Q1 + Q2 + Q3 (the two others are zero).
+    row10 = (n_zero == 2)
+    Qk = Q1[row10] + Q2[row10] + Q3[row10]
+    scattering_amplitude[row10] = det_T * (
+        1j * (np.exp(1j * Qk) - 1 - 1j * Qk + Qk**2 / 2) / Qk**3)
+
+    # 6. q perpendicular to two opposite edges V0Vi and VjVk
+    # (Q_i = 0 and Q_j = Q_k != 0): conditions of case 1 and case 2 at the same time,
+    # where both formulas are singular.
+    # Limit of the case 1 formula with Q_k = Q_j + eps, eps -> 0: its two divergent terms
+    # form i [g(Q_j + eps) - g(Q_j)] / eps with g(x) = e^{ix}/x^2, whose limit is i g'(Q_j).
+    # The non-zero projection is Q_j = Q_k = (Q1 + Q2 + Q3) / 2 (the third one is zero).
+    row11 = (
+        (zero1 & (np.abs(Q2 - Q3) < 1e-9)) |
+        (zero2 & (np.abs(Q1 - Q3) < 1e-9)) |
+        (zero3 & (np.abs(Q1 - Q2) < 1e-9))) & (n_zero == 1)
+    Qj = (Q1[row11] + Q2[row11] + Q3[row11]) / 2
+    scattering_amplitude[row11] = det_T * (
+        1j * ((1j * Qj - 2) * np.exp(1j * Qj) + 1j * Qj + 2) / Qj**3)
+
     # 4. q tending to 0 (first-order Taylor expansion)
     # The integral of u (or v, w) over the reference tetrahedron is 1/24
     row9 = (Q1**2 + Q2**2 + Q3**2 < 1e-6)
@@ -505,7 +589,7 @@ def Fq_ortho(qa, qb, qc, V1, V2, V3):
         1j * det_T * (Q1[row9] + Q2[row9] + Q3[row9]) / 24)
 
     # Regular case of Fq_ortho
-    regular = ~(row2 | row3 | row4 | row5 | row6 | row7 | row8 | row9)
+    regular = ~(row2 | row3 | row4 | row5 | row6 | row7 | row8 | row9 | row10 | row11)
     scattering_amplitude[regular] = det_T * (
         1j * np.exp(1j * Q3[regular]) /
         (Q3[regular] * (Q3[regular] - Q2[regular]) * (Q3[regular] - Q1[regular])) +
@@ -524,12 +608,14 @@ NEAR_SINGULAR = 1e-3
 
 def Fqabc(qa, qb, qc, n_sides, radius_polygon, half_height, truncation):
     """
-    Computes the form factor amplitude of the sum of all the
-    tetrahedrons that compose the bifrustum from the three components of the
-    scattering vector q, the number of sides of the regular polygon cross-section
-    and the circumradius of the regular polygon cross-section.
+    Computes the form factor amplitude of the bifrustum, as the sum of the
+    amplitudes of all the tetrahedra that compose it, from the three components
+    of the scattering vector q and the geometry of the bifrustum.
+
     Parameters
     ----------
+    qa, qb, qc : float or array
+        Components of the scattering vector q
     n_sides : int
         Number of sides of the regular polygon cross-section.
     radius_polygon : float
@@ -538,12 +624,11 @@ def Fqabc(qa, qb, qc, n_sides, radius_polygon, half_height, truncation):
         Half the height of the bifrustum.
     truncation : float
         The truncation of the bifrustum.
-    qa, qb, qc : float
-        Components of the scattering vector q
+
     Returns
     -------
     Fqabc :
-        Form factor amplitude of the tetrahedron at the
+        Form factor amplitude of the bifrustum at the
         specific three dimensional q.
     """
 
@@ -698,4 +783,37 @@ tests = [
      0.01, 94.64139],
     [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.},
      [0.01, 0.1], [94.64139, 0.37072]],
+
+    # 2D tests on singular directions (cases 1 to 6 of the documentation).
+    # q along the c axis for any n, and in-plane directions that depend on n
+
+    # q along the a axis, n = 4
+    [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 0, "phi": 0, "psi": 0},
+     (0.05, 0.0), 71.94842], # (qx, qy) = (0.05, 0.0) (q not too small to not be in the q -> 0 = case 4)
+
+    # q along the a axis, the diagonal and the b axis for n = 8 (same value by the 45 deg symmetry).
+    [{"background": 0, "scale": 1, "n_sides": 8, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 0, "phi": 0, "psi": 0},
+     [(0.05, 0.0), (0.05/np.sqrt(2), 0.05/np.sqrt(2)), (0.0, 0.05)], [75.57765, 75.57765, 75.57765]], # a: (0.05, 0), diagonal: (0.05/sqrt(2), 0.05/sqrt(2)), b: (0, 0.05)
+
+    # Same directions with the particle rotated by phi = -45 or 45 deg (old artifact of the previous implementation)
+    [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 0, "phi": -45, "psi": 0},
+     (0.05/np.sqrt(2), -0.05/np.sqrt(2)), 71.94842],
+    # q along the c axis, n = 8, theta = 90, phi = 45
+    [{"background": 0, "scale": 1, "n_sides": 8, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 90, "phi": 45, "psi": 0},
+     (0.01/np.sqrt(2), 0.01/np.sqrt(2)), 42.49457],
+
+    # q along the c axis, n = 3, 4 and 8
+    [{"background": 0, "scale": 1, "n_sides": 3, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 90, "phi": 0, "psi": 0},
+     (0.01, 0.0), 19.51688],
+    [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 90, "phi": 0, "psi": 0},
+     (0.01, 0.0), 30.04820],
+    [{"background": 0, "scale": 1, "n_sides": 8, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
+      "theta": 90, "phi": 0, "psi": 0},
+     (0.01, 0.0), 42.49457],
 ]
