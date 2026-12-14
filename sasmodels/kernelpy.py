@@ -310,10 +310,19 @@ class PyKernel(Kernel):
             self._view_inv = np.eye(3)
 
         if call_details.num_active == 0:
-            total = self._form()
             weight_norm = 1.0
-            weighted_shell, weighted_form = self._volume()
-            weighted_radius = form_radius()
+            try:
+                weighted_shell, weighted_form = self._volume()
+                weighted_radius = form_radius()
+                # Note: using not >= 0 so that both -1 and nan are true
+                if not weighted_form >= 0:
+                    total = np.full(nq, np.nan)
+                else:
+                    total = np.asarray(self._form(), 'd')
+            except Exception as exc:
+                logger.warning(f"{self.info.name}: {exc}")
+                weighted_shell = weighted_form = weighted_radius = 0.
+                total = np.full(nq, np.nan)
 
         else:
             pd_value = values[2+n_pars:2+n_pars + call_details.num_weights]
@@ -340,9 +349,9 @@ class PyKernel(Kernel):
             for loop_index in range(call_details.num_eval):
                 # Update polydispersity parameter values.
                 if p0_index == p0_length:
-                    pd_index = (loop_index//pd_stride)%pd_length
-                    parameters[pd_par] = pd_value[pd_offset+pd_index]
-                    partial_weight = np.prod(pd_weight[pd_offset+pd_index][1:])
+                    pd_index = (loop_index // pd_stride) % pd_length
+                    parameters[pd_par] = pd_value[pd_offset + pd_index]
+                    partial_weight = np.prod(pd_weight[pd_offset + pd_index][1:])
                     p0_index = loop_index%p0_length
 
                 weight = partial_weight * pd_weight[p0_offset + p0_index]
@@ -353,17 +362,29 @@ class PyKernel(Kernel):
                     # Assume that NaNs are only generated if the parameters are bad;
                     # exclude all q for that NaN.  Even better would be to have an
                     # INVALID expression like the C models, but that is expensive.
-                    Iq = np.asarray(self._form(), 'd')
+                    try:
+                        unweighted_shell, unweighted_form = self._volume()
+                        # Note: using not >= 0 so that both -1 and nan are true
+                        if not unweighted_form >= 0:
+                            continue
+                        else:
+                            unweighted_radius = form_radius()
+                            Iq = np.asarray(self._form(), 'd')
+                    except Exception as exc:
+                        # TODO: show par=val, ... rather than [val, ...] for pd index
+                        pd_index = (loop_index // pd_stride) % pd_length
+                        values = pd_value[pd_offset + pd_index]
+                        logger.warning(f"{self.info.name} at {values}: {exc}")
+                        continue
                     if np.isnan(Iq).any():
                         continue
 
                     # Update value and norm.
                     total += weight * Iq
                     weight_norm += weight
-                    unweighted_shell, unweighted_form = self._volume()
                     weighted_shell += weight * unweighted_shell
                     weighted_form += weight * unweighted_form
-                    weighted_radius += weight * form_radius()
+                    weighted_radius += weight * unweighted_radius
 
         result = np.hstack((total, weight_norm, weighted_form, weighted_shell, weighted_radius))
         return result
