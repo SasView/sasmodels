@@ -659,7 +659,13 @@ def Fqabc(qa, qb, qc, n_sides, radius_polygon, half_height, truncation):
     Fqabc :
         Form factor amplitude of the bifrustum at the
         specific three dimensional q.
+        Zero if the bifrustum is flat (radius_polygon = 0, half_height = 0 or truncation = 1).
     """
+
+    # Flat bifrustum (zero volume): all the vertices lie on a line or in a plane, so the
+    # Delaunay triangulation is not possible (Qhull error). Its amplitude is zero.
+    if radius_polygon == 0 or half_height == 0 or truncation == 1:
+        return np.zeros_like(qa, dtype=complex)
 
     # Generate the vertices of the bifrustum and compute the tetrahedra volumes
     verts = bifrustum_verts(n_sides, radius_polygon, half_height, truncation)
@@ -845,4 +851,13 @@ tests = [
     [{"background": 0, "scale": 1, "n_sides": 8, "radius_polygon": 50, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.,
       "theta": 90, "phi": 0, "psi": 0},
      (0.01, 0.0), 42.49457],
+
+    # Flat bifrustum (zero volume): the intensity is zero (no Delaunay error), in 1D and 2D
+    [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 0, "half_height": 500, "truncation": 0.5, "sld": 1., "sld_solvent": 0.},
+     [0.01, 0.1], [0.0, 0.0]],
+    [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 50, "half_height": 0, "truncation": 0.5, "sld": 1., "sld_solvent": 0.},
+     0.01, 0.0],
+    [{"background": 0, "scale": 1, "n_sides": 4, "radius_polygon": 50, "half_height": 500, "truncation": 1., "sld": 1., "sld_solvent": 0.,
+      "theta": 0, "phi": 0, "psi": 0},
+     (0.05, 0.0), 0.0],
 ]
