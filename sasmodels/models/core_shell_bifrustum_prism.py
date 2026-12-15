@@ -57,6 +57,12 @@ respectively, :math:`\mathbf{T_c}` being the translation vector of the bifrustum
 
 Note that the dimensions of the core particle have to be chosen in a way that it is entirely embedded within the shell particle.
 When applying the translation, one has to make sure that the core is still entirely embedded inside the shell.
+If the core has zero volume (core_radius_polygon = 0, core_half_height = 0 or core_truncation = 1), only the shell contributes. 
+The other cases (core larger than the shell, core translated outside the shell, shell of zero volume) 
+are not corrected by the model: the calculation still runs but the result is not physical 
+(the part of the core outside the shell is counted with the contrast sld_core − sld_shell instead of sld_core − sld_solvent,
+and a zero shell volume is replaced by 1 in the normalisation).
+
 
 **Orientation average**: The 1D form factor corresponds to the orientation average with all the possible orientations having the same probability.
 Instead of rotating the shape through all the possible orientations,
