@@ -99,8 +99,8 @@ tetrahedron, and is zero when :math:`\mathbf{q}` is perpendicular to this edge:
 - :math:`Q_i - Q_j = \mathbf{q}\cdot(\mathbf{v}_i - \mathbf{v}_j)` for the three edges
   :math:`\mathbf{v}_i\mathbf{v}_j`, which do not contain the origin.
 
-The general expression cannot be evaluated there and it is replaced by its limit. The singular cases are classified by the edges that are perpendicular
-to :math:`\mathbf{q}`:
+When :math:`\mathbf{q}` is perpendicular to one or two different edges of the tetrahedron, the general expression needs to be replaced by its limit. 
+The singular cases 1 to 5 are classified by the type of edges that are perpendicular to :math:`\mathbf{q}`:
 
 .. figure:: img/tetrahedron_singularities.png
 
@@ -109,12 +109,12 @@ to :math:`\mathbf{q}`:
     :math:`\mathbf{v}_0`, in orange if they do not.
 
 - **One edge.** Case 1 is for the three edges containing the origin, and case 2 for the three edges
-  that do not contain it.
+  that do not contain it. Overall (cases 1 and 2), there are six sub-cases for the six different edges.
 - **Two edges with a common vertex.** These two edges define a face, so :math:`\mathbf{q}` is perpendicular to the
   whole face and therefore also to its third edge. Case 3 is for the face that does not contain the origin, and
-  case 4 for the three faces containing it.
+  case 4 for the three faces containing it. Overall (cases 3 and 4), there are four sub-cases for the four faces.
 - **Two opposite edges**, i.e. without a common vertex. Each pair has one edge containing the origin and
-  one edge that does not contain it. Case 5 is for the three pairs of opposite edges.
+  one edge that does not contain it. Case 5 contains three sub-cases for the three pairs of opposite edges in a tetrahedron.
 - **Any other combination of edges** Case 6 is for :math:`\mathbf{q} \to 0`, where the six denominators tend
   to zero together. It does not correspond to a direction.
 
@@ -128,16 +128,16 @@ Cases 1, 2, 3 and 6 are those of Yang et al. [1]. Cases 4 and 5 are added here: 
 The expressions below are written with the origin at :math:`\mathbf{v}_0`. The indices
 :math:`i, j, k` are the numbers 1, 2 and 3 in any order.
 
-**Case 1** — :math:`\mathbf{q}` perpendicular to vertex :math:`\mathbf{v}_i`, i.e. to the edge
+**Case 1** — :math:`\mathbf{q}` perpendicular to the vector :math:`\mathbf{v}_i`, i.e. to the edge
 :math:`\mathbf{v}_0\mathbf{v}_i` containing the origin
 (:math:`Q_i = 0`, with :math:`Q_j, Q_k \neq 0` and :math:`Q_j \neq Q_k`):
 
 .. math::
 
-    F_P(\mathbf{q}) = |\det(\mathbf{T})| \left\{
-        \frac{i}{Q_j^2 (Q_j - Q_k)} \exp(i Q_j)
-      + \frac{i}{Q_k^2 (Q_k - Q_j)} \exp(i Q_k)
-      + \frac{i(Q_j + Q_k + i Q_j Q_k)}{Q_j^2 \, Q_k^2}
+    F_P(\mathbf{q}) = i|\det(\mathbf{T})| \left\{
+        \frac{\exp(i Q_j)}{Q_j^2 (Q_j - Q_k)} 
+      + \frac{\exp(i Q_k)}{Q_k^2 (Q_k - Q_j)} 
+      + \frac{Q_j + Q_k + i Q_j Q_k}{Q_j^2 \, Q_k^2}
     \right\}
 
 **Case 2** — :math:`\mathbf{q}` perpendicular to the edge :math:`\mathbf{v}_i\mathbf{v}_j`, which does not contain the origin
@@ -145,10 +145,10 @@ The expressions below are written with the origin at :math:`\mathbf{v}_0`. The i
 
 .. math::
 
-    F_E(\mathbf{q}) = |\det(\mathbf{T})| \left\{
-        \frac{i}{Q_k (Q_k - Q_i)^2} \exp(i Q_k)
-      + \frac{i Q_k - 2i Q_i - Q_i^2 + Q_i Q_k}{Q_i^2 (Q_k - Q_i)^2} \exp(i Q_i)
-      - \frac{i}{Q_i^2 \, Q_k}
+    F_E(\mathbf{q}) = i|\det(\mathbf{T})| \left\{
+        \frac{\exp(i Q_k)}{Q_k (Q_k - Q_i)^2} 
+      + \frac{ Q_k - 2 Q_i + i Q_i^2 - i Q_i Q_k}{Q_i^2 (Q_k - Q_i)^2} \exp(i Q_i)
+      - \frac{1}{Q_i^2 \, Q_k}
     \right\}
 
 **Case 3** — :math:`\mathbf{q}` perpendicular to the face opposite to the origin (:math:`\mathbf{v}_1 \mathbf{v}_2 \mathbf{v}_3`)
@@ -156,9 +156,9 @@ The expressions below are written with the origin at :math:`\mathbf{v}_0`. The i
 
 .. math::
 
-    F_F(\mathbf{q}) = |\det(\mathbf{T})| \left\{
-        \frac{-i}{Q_i^3}
-      + \frac{2i + 2Q_i - i Q_i^2}{2 Q_i^3} \exp(i Q_i)
+    F_F(\mathbf{q}) = i|\det(\mathbf{T})| \left\{
+        \frac{-1}{Q_i^3}
+      + \frac{2 - 2 i Q_i - Q_i^2}{2 Q_i^3} \exp(i Q_i)
     \right\}
 
 Since :math:`Q_1 = Q_2 = Q_3`, any of them can be used as :math:`Q_i`.
@@ -174,8 +174,8 @@ translation phase :math:`e^{iQ_k}` (:math:`|\det T|` is unchanged), which gives
 
 .. math::
 
-    F(\mathbf{q}) = |\det(\mathbf{T})| \,
-        \frac{i\left[\exp(i Q_k) - 1 - i Q_k + Q_k^2/2\right]}{Q_k^3}
+    F(\mathbf{q}) = i |\det(\mathbf{T})| \,
+        \frac{\exp(i Q_k) - 1 - i Q_k + Q_k^2/2}{Q_k^3}
 
 **Case 5** — :math:`\mathbf{q}` perpendicular to vertex :math:`\mathbf{v}_i` and to the opposite edge
 :math:`\mathbf{v}_j\mathbf{v}_k`, i.e. to the two opposite edges :math:`\mathbf{v}_0\mathbf{v}_i` and
@@ -195,8 +195,8 @@ which gives
 
 .. math::
 
-    F(\mathbf{q}) = |\det(\mathbf{T})| \,
-        \frac{i\left[(i Q_j - 2)\exp(i Q_j) + i Q_j + 2\right]}{Q_j^3}
+    F(\mathbf{q}) = i|\det(\mathbf{T})| \,
+        \frac{(i Q_j - 2)\exp(i Q_j) + i Q_j + 2}{Q_j^3}
 
 
 **Case 6** — :math:`\mathbf{q} \to 0` (first-order Taylor expansion):
@@ -204,7 +204,7 @@ which gives
 .. math::
 
     F_V(\mathbf{q}) = V_\mathrm{T}
-      + |\det(\mathbf{T})| \, \frac{i(Q_1 + Q_2 + Q_3)}{24}
+      + i|\det(\mathbf{T})| \, \frac{(Q_1 + Q_2 + Q_3)}{24}
 
 where the tetrahedral volume is :math:`V_\mathrm{T} = |\det(\mathbf{T})| / 6`.
 
