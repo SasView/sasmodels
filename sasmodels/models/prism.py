@@ -169,7 +169,13 @@ parameters = [["sld", "1e-6/Ang^2", 126., [-inf, inf], "sld",
               ["radius_average", "Ang", 500, [0., inf], "volume",
                "Average radius"],
               ["length", "Ang", 5000, [0., inf], "volume",
-               "Length"]
+               "Length"],
+              ["theta", "degrees", 0, [-180, 180], "orientation",
+               "c axis to beam angle"],
+              ["phi", "degrees", 0, [-360, 360], "orientation",
+               "rotation about beam"],
+              ["psi", "degrees", 0, [-360, 360], "orientation",
+               "rotation about c axis"],
                ]
 
 ### Functions for geometrical calculations: volume, surface of the cross section, average radius, edge length etc.
@@ -367,7 +373,7 @@ def Fqabc(qa, qb, qc, n_sides, radius_average, length): # Form factor in 3D of t
     A = parallel_factor_value * perpendicular_factor_value
     return A
 
-def Iqabc(qa,qb,qc,n_sides,radius_average, length): # proportionnal to the volume**2
+def _Iqabc(qa,qb,qc,n_sides,radius_average, length): # proportionnal to the volume**2
     """
     Calls the function that computes the edge length and the scattered intensity.
     Parameters
@@ -389,6 +395,29 @@ def Iqabc(qa,qb,qc,n_sides,radius_average, length): # proportionnal to the volum
     A = Fqabc(qa, qb, qc, n_sides, radius_average, length)
     intensity = (np.abs(A))**2  # intensity is proportional to volume
     return intensity
+
+def Iqabc(qa, qb, qc, sld, sld_solvent, n_sides, radius_average, length):
+    """
+    Calls the function that computes the edge length and the scattered intensity.
+    Parameters
+    ----------
+    qa, qb, qc :  np.ndarray shape (N,)
+        components of the scattering vector q
+    sld, sld_solvent :
+        Contrast of scattering length density
+    n_sides : int
+        Number of sides of the regular polygon cross-section.
+    radius_average : float
+        Average radius of the regular polygon cross-section.
+    length : float
+        Length of the nanoprism.
+    Returns
+    -------
+    Iqabc : np.ndarray of float, shape (N,)
+        Scattered intensity of the nanoprism at the specific three dimensional q components.
+    """
+    intensity = _Iqabc(qa, qb, qc, n_sides, radius_average, length).reshape(qa.shape)
+    return (sld - sld_solvent)**2 * 10**-4 * intensity
 
 def Iq(q, sld, sld_solvent, n_sides:int, radius_average:float, length:float, npoints_fibonacci:int= 500):
     """
@@ -418,7 +447,7 @@ def Iq(q, sld, sld_solvent, n_sides:int, radius_average:float, length:float, npo
     qb = q[:, np.newaxis] * q_unit[:, 1][np.newaxis, :]
     qc = q[:, np.newaxis] * q_unit[:, 2][np.newaxis, :]
     # # Compute intensity
-    intensity = Iqabc(qa.ravel(), qb.ravel(), qc.ravel(), n_sides, radius_average, length).reshape(qa.shape)
+    intensity = _Iqabc(qa.ravel(), qb.ravel(), qc.ravel(), n_sides, radius_average, length).reshape(qa.shape)
     # Uniform average over the sphere
     integral = np.mean(intensity, axis=1)
     return (integral) * (sld - sld_solvent)**2 * 10**-4
@@ -430,4 +459,13 @@ tests = [
      [0.0, 0.01], [6.28318530718, 5.62789]],
     [{"background": 0, "scale": 1, "n_sides": 4, "radius_average": 10, "length": 200, "sld": 1., "sld_solvent": 0.},
      [0.01, 0.1], [5.62789, 0.73696]],
+    # 2D reference values from quadrature over the rotated particle volume.
+    [{"background": 0.05, "scale": 0.7, "sld": 2.8, "sld_solvent": 1.1, "n_sides": 5, "radius_average": 24, "length": 110,
+      "theta": 0, "phi": 0, "psi": 0},
+     [(0.013, 0.021), (-0.027, 0.014), (0.035, -0.023), (-0.04, 0.005)],
+     [36.85292996, 35.16366321, 31.02436304, 31.64033182]],
+    [{"background": 0.05, "scale": 0.7, "sld": 2.8, "sld_solvent": 1.1, "n_sides": 5, "radius_average": 24, "length": 110,
+      "theta": 37, "phi": -22, "psi": 19},
+     [(0.013, 0.021), (-0.027, 0.014), (0.035, -0.023), (-0.04, 0.005)],
+     [36.65245707, 26.13385881, 17.63067966, 19.10383797]],
 ]
