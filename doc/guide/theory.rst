@@ -46,10 +46,11 @@ of particles in solution. In this formalism, each incoming
 wave interacts with exactly one particle before being scattered into the
 detector. All interference effects are within the particle itself.
 The detector accumulates counts in proportion to the relative probability
-at each pixel. The extension to heterogeneous systems is simply a matter of
-adding the scattering patterns in proportion to the number density of each
-particle. That is, given shape parameters $\mathbf\xi$ with probability
-$P_\mathbf{\xi}$,
+at each pixel.
+
+The extension to heterogeneous systems is simply a matter of adding the
+scattering patterns in proportion to the number density of each particle. That
+is, given shape parameters $\mathbf\xi$ with probability $P_\mathbf{\xi}$,
 
 .. math::
 

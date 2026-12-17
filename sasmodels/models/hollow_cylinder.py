@@ -54,6 +54,10 @@ To provide easy access to the orientation of the core-shell cylinder, we define
 the axis of the cylinder using two angles $\theta$ and $\phi$
 (see :ref:`cylinder model <cylinder-angle-definition>`).
 
+**NB**: For P@S interaction models *S(q)* uses the outermost dimensions for the
+effective radius and volume fraction. The volume fraction of shell material,
+*volfraction*, is used to scale $P(q)$. (See :ref:`hollow_shapes`)
+
 References
 ----------
 
@@ -65,8 +69,7 @@ Authorship and Verification
 ----------------------------
 
 * **Author:** NIST IGOR/DANSE **Date:** pre 2010
-* **Last Modified by:** Paul Butler **Date:** September 06, 2018
-   (corrected VR calculation)
+* **Last Modified by:** Oliver Hammond **Date:** Nov 3, 2026
 * **Last Reviewed by:** Paul Butler **Date:** September 06, 2018
 """
 

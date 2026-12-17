@@ -57,6 +57,9 @@ absolute units) *scale* is related to the total surface area.
 
 **The 2D scattering intensity is not computed by this model.**
 
+**NB**: For P@S interaction models *S(q)* uses the outermost dimensions for the
+effective radius and volume fraction. The volume fraction of shell material,
+*volfraction*, is used to scale $P(q)$. (See :ref:`hollow_shapes`)
 
 Validation
 ----------
@@ -78,7 +81,7 @@ Authorship and Verification
 ----------------------------
 
 * **Author:** Miguel Gonzales **Date:** February 26, 2016
-* **Last Modified by:** Paul Kienzle **Date:** October 15, 2016
+* **Last Modified by:** Oliver Hammond **Date:** Nov 3, 2026
 * **Last Reviewed by:** Paul Butler **Date:** September 07, 2018
 """
 

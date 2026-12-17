@@ -83,6 +83,9 @@ preserved, but the results may be not correct.
     Examples of the angles for oriented hollow rectangular prisms against the
     detector plane.
 
+**NB**: For P@S interaction models *S(q)* uses the outermost dimensions for the
+effective radius and volume fraction. The volume fraction of shell material,
+*volfraction*, is used to scale $P(q)$. (See :ref:`hollow_shapes`)
 
 Validation
 ----------
@@ -103,7 +106,7 @@ Authorship and Verification
 ----------------------------
 
 * **Author:** Miguel Gonzales **Date:** February 26, 2016
-* **Last Modified by:** Paul Kienzle **Date:** December 14, 2017
+* **Last Modified by:** Oliver Hammond **Date:** Nov 3, 2026
 * **Last Reviewed by:** Paul Butler **Date:** September 06, 2018
 """
 
