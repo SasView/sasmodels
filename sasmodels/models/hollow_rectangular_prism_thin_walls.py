@@ -57,8 +57,9 @@ absolute units) *scale* is related to the total surface area.
 
 **The 2D scattering intensity is not computed by this model.**
 
-**NB**: As described for the :ref:`vesicle` model, with a structure factor, $S(q)$ automatically uses the volume fraction enclosed by the shape and *volfraction* is the volume fraction of shell material. 
-
+**NB**: For P@S interaction models *S(q)* uses the outermost dimensions for the
+effective radius and volume fraction. The volume fraction of shell material,
+*volfraction*, is used to scale $P(q)$. (See :ref:`hollow_shapes`)
 
 Validation
 ----------

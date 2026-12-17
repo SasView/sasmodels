@@ -48,15 +48,11 @@ orientation of the *q* vector which is defined as
 
     q = \sqrt{q_x^2 + q_y^2}
 
-
-
-NB: When *P(Q)* \* *S(Q)* is applied, *S(Q)* uses the outermost radius
-(= *radius* + *thickness*) as the effective radius. It also automatically uses
-the volume fraction enclosed by the vesicle, rather
-than the volume fraction of shell material, *volfraction*. For 'thin' shells this value can be significantly larger.
-
-
-
+**NB**: For P@S interaction models *S(q)* uses the outermost radius (= *radius*
++ *thickness*) for the effective radius and volume fraction. The volume fraction
+of shell material, *volfraction*, is used to scale $P(q)$. For 'thin' shells the
+effective volume fraction is significantly larger than *volfraction*. (See
+:ref:`hollow_shapes`)
 
 References
 ----------

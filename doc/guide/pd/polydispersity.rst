@@ -159,8 +159,114 @@ integral, such that
 .. math::
      :label: eq9
 
-     I(q) = \int n(r) \langle F F^* \rangle dr
+     P(q) = \int n(r) \langle F F^* \rangle dr
           = \frac{\phi \int w(r) \langle F F^* \rangle dr}{\int w(r)V(r) dr}
+
+The final intensity $I(q)$ includes *scale* and *background* corrections
+
+.. math::
+    :label: eq10
+
+    I(q) =  \text{scale} \cdot P(q) + \text{background}
+
+The polydispersity calculator returns the average F2 and V, so
+$P(q)$ = *volfraction*/V * F2, and $I(q)$ = *scale* * P + *background*.
+If no *volfraction* parameter is present in the model, then volume
+fraction is incorporated into the *scale* parameter.
+
+For the P@S interaction model, the polydispersity calculator also returns the
+averages $\langle r_{\text eff}\rangle$ and $\langle F \rangle$ for the
+effective radius and form factor amplitude. The structure factor S =
+$S(q, \langle r_{\text eff} \rangle, \phi)$ is computed from the effective
+radius and the volume fraction. If there is no *volfraction* parameter in
+the form factor P then it is added as an additional parameter to the
+interaction model.
+
+For the monodisperse approximation, $I(q)$ is returned as
+
+.. math::
+    :label: eq11
+
+    I(q) =  \text{scale} \cdot P(q) S(q) + \text{background}
+
+For the decoupling approximation, the average $\langle F \rangle$ is used to
+define $\beta$ at each $q$, giving
+
+.. math::
+
+    I(q) = \text{scale} \cdot P(q) (1 - \beta) (S(q) - 1) + \text{background}
+
+where
+
+.. math::
+    :label: eq12
+
+    \beta = \langle F \rangle \langle F \rangle^* / \langle F F^* \rangle
+
+.. note::
+
+    Prior to Sasmodels v1.0.5 (Nov 2020), the intermediate $P(q)$ returned by
+    P@S did not incorporate the volume normalization and so
+    $I(q) \ne \text{scale} \cdot P(q) S(q) + \text{background}$.
+    This became apparent when $P(Q)$ and $I(Q)$ were plotted together. See
+    `github <https://github.com/SasView/sasview/issues/1698>`_ for details.
+
+.. _hollow_shapes:
+
+Hollow shapes
+^^^^^^^^^^^^^
+
+For hollow shapes, *volume fraction* $\phi$ is computed from the material in the
+shell rather than the shell plus solvent inside the shell.  Using $V_e(r)$ as
+the enclosed volume of the shell plus solvent and $V_c(r)$ as the core volume of
+solvent inside the core we can compute the average enclosed and shell volumes as
+
+.. math::
+    :nowrap:
+
+    \begin{align*}
+    \langle V_e \rangle &= \frac{
+        \int w(r) V_e(r)\,dr
+    }{ \int w(r)\,dr } \\
+    \langle V_s \rangle &= \frac{
+        \int w(r) (V_e(r) - V_c(r))\,dr
+    }{ \int w(r)\,dr }
+    \end{align*}
+
+Given $n$ particles and a total solvent volume $V_\text{out}$ outside the
+shells, the volume fraction of the shell $\phi_s$ and the shell plus
+enclosed solvent $\phi_e$ are
+
+.. math::
+    :nowrap:
+
+    \begin{align*}
+    \phi_s &= \frac{n \langle V_s \rangle}{n \langle V_s \rangle + n \langle V_c \rangle + V_\text{out}}
+           = \frac{n \langle V_s \rangle}{V_\text{total}} \\
+    \phi_e &= \frac{n \langle V_e \rangle}{n \langle V_e \rangle + V_\text{out}}
+           = \frac{n \langle V_e \rangle}{V_\text{total}}
+    \end{align*}
+
+Dividing gives
+
+.. math::
+
+    \frac{\phi_e}{\phi_s} = \frac{\langle V_e \rangle}{\langle V_s \rangle}
+
+so the enclosed volume fraction can be computed from the shell volume fraction
+and the form:shell volume ratio as
+
+.. math::
+
+    \phi_e = \phi_s \langle V_e \rangle \big/ \langle V_s \rangle
+
+Hollow shapes use *form_volume()* for the enclosed volume and *shell_volume()*
+for the volume of the shell. When applying a structure factor $S$ to form factor
+$P$ in the P@S interaction model, the enclosed volume fraction is used to
+calculate the structure factor $S(q, r_{\rm eff}, \phi_e)$ but the shell volume
+fraction is used to scale $P$. The *volfraction* parameter (either from the form
+factor model or added to the interaction model) applies to the shell volume, not
+the enclosed volume.
 
 Suggested Applications
 ^^^^^^^^^^^^^^^^^^^^^^
