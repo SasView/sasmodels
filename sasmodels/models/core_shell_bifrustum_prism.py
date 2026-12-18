@@ -135,7 +135,7 @@ category = "shape:polyhedron"
 def _geometry(model):
     """
     Returns the list of geometry parameters for a model.
-    No sdl and angles.
+    No sld or angle parameters.
     """
     return  [p for p in model.parameters if p[4] == "volume"]
 
