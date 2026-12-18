@@ -55,13 +55,16 @@ with :math:`F_{\text{shell}}(\mathbf{q})` and :math:`F_{\text{core}}(\mathbf{q})
 respectively, :math:`\mathbf{T_c}` being the translation vector of the bifrustum core along the c-axis with respect to the prism shell and
 :math:`R_{\alpha}` being the rotation matrix of the bifrustum core around the c-axis with respect to the prism shell.
 
-Note that the dimensions of the core particle have to be chosen in a way that it is entirely embedded within the shell particle.
-When applying the translation, one has to make sure that the core is still entirely embedded inside the shell.
-If the core has zero volume (core_radius_polygon = 0, core_half_height = 0 or core_truncation = 1), only the shell contributes. 
-The other cases (core larger than the shell, core translated outside the shell, shell of zero volume) 
-are not corrected by the model: the calculation still runs but the result is not physical 
-(the part of the core outside the shell is counted with the contrast sld_core − sld_shell instead of sld_core − sld_solvent,
-and a zero shell volume is replaced by 1 in the normalisation).
+**Valid parameters.** The core has to be entirely embedded within the shell, including after its rotation and translation.
+Since the prism has vertical walls and the bifrustum is widest at its central polygon, this is the case if and only if
+
+* the truncated faces of the core stay inside the prism in height:
+  :math:`H_{\text{core}} (1 - t) + |T_c| \le L_{\text{shell}}/2`,
+* the central polygon of the core, rotated by :math:`\alpha`, lies inside the polygon of the prism.
+
+If not, the model returns NaN. This also applies to a shell of zero volume with a non-zero core.
+If the core has zero volume (core_radius_polygon = 0, core_half_height = 0 or core_truncation = 1), only the shell contributes.
+To model the core alone, use the bifrustum model.
 
 
 **Orientation average**: The 1D form factor corresponds to the orientation average with all the possible orientations having the same probability.
@@ -172,6 +175,55 @@ def _split(args):
     core_rotation, core_translation = args[N_SHELL + N_CORE:]
     return shell, core, core_rotation, core_translation
 
+# Relative tolerance of the containment test: a core touching the shell walls is still valid.
+CONTAINMENT_TOL = 1e-9
+
+def _core_inside_shell(shell, core, core_rotation, core_translation):
+    """
+    Returns True if the bifrustum core lies entirely inside the prism shell.
+    If false, the model returns NaN.
+    The prism has vertical walls and the bifrustum is widest at its central polygon
+    (see its geometry in the documentation), therefore the core is inside the shell
+    if and only if:
+    1. its truncated faces stay inside the prism in height:
+    core_half_height*(1 - core_truncation) + |core_translation| <= shell_length/2
+    2. its central polygon, rotated by core_rotation, lies inside the polygon of the prism.
+    Both polygons are regular, centred and convex: it is enough to check that every
+    vertex of the core is at a distance <= inradius of the shell along the normal of each
+    shell edge. Both polygons have a vertex on the a axis, so the sign of core_rotation
+    does not matter.
+    """
+    shell_n_sides, shell_radius_average, shell_length = shell
+    core_n_sides, core_radius_polygon, core_half_height, core_truncation = core
+
+    # A flat core (zero volume):
+    if core_radius_polygon == 0 or core_half_height == 0 or core_truncation == 1:
+        return True
+
+    # 1. Height
+    core_top = core_half_height * (1 - core_truncation) + abs(core_translation)
+    if core_top > shell_length / 2 * (1 + CONTAINMENT_TOL):
+        return False
+
+    # 2. Cross-section. Inradius of the shell polygon, from its average radius
+    n_shell = int(shell_n_sides)
+    edge = shell_model.edge_from_gyration_radius(n_shell, shell_radius_average)
+    # radius_from_edge gives the circumradius of the polygon, multiply by cos(pi/n) to get the inradius
+    shell_inradius = shell_model.radius_from_edge(n_shell, edge) * np.cos(np.pi / n_shell)
+    limit = shell_inradius * (1 + CONTAINMENT_TOL)
+    # 2.1. Quick test: the circumscribed circle of the core is inside the inscribed circle of the shell
+    if core_radius_polygon <= limit:
+        return True
+    # 2.2. Exact test: projection of each core vertex (angle alpha) on the normal of each
+    # shell edge (angle beta) = R_core*cos(alpha - beta), to compare with the inradius of the shell.
+    # The shell vertices are at angles 2*pi*k/n_shell (prism.shape_generator), so the normals of its edges
+    # are at pi/n_shell + 2*pi*k/n_shell.
+    n_core = int(core_n_sides)
+    alpha = 2 * np.pi * np.arange(n_core) / n_core + np.radians(core_rotation)
+    beta = np.pi / n_shell + 2 * np.pi * np.arange(n_shell) / n_shell
+    projections = core_radius_polygon * np.cos(alpha[:, None] - beta[None, :])
+    return bool(projections.max() <= limit)
+
 def form_volume(*args):  # using the volume of the prism shell
     return shell_model.form_volume(*args[:N_SHELL])
 
@@ -197,6 +249,11 @@ def Fqabc(qa, qb, qc, sld_core, sld_shell, sld_solvent, *args):
     # 0. Retrieve geometric parameters of the prism shell and bifrustum core
     # and the rotation and translation of the bifrustum core
     shell, core, core_rotation, core_translation = _split(args)
+
+    # Invalid parameters: the core is not entirely inside the shell. NaN is the convention
+    # of sasmodels for invalid parameters in pure python models (see sasmodels issue #577).
+    if not _core_inside_shell(shell, core, core_rotation, core_translation):
+        return np.full(np.shape(qa), np.nan, dtype=complex)
 
     # 1. Shell form factor amplitude
     F_shell = shell_model.Fqabc(qa, qb, qc, *shell)
@@ -309,12 +366,32 @@ tests = [
       "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
       "core_n_sides": 4, "core_radius_polygon": 10, "core_half_height": 80, "core_truncation": 0.5},
      [0.01, 0.1], [5.15199, 1.32571]],
-    # same particle with the core rotated by 45 deg and translated by 10 Ang along z
+    # smaller core rotated by 45 deg and translated by 10 Ang along z (its top face touches the end of the shell)
+    # (with core_radius_polygon = 10, the corners of the rotated core would stick out of the shell, inradius 8.86)
+    [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
+      "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
+      "core_n_sides": 4, "core_radius_polygon": 8, "core_half_height": 80, "core_truncation": 0.5,
+      "core_rotation": 45, "core_translation": 10},
+     [0.01, 0.1], [4.33071, 1.08636]],
+
+    # Invalid parameters: core not entirely inside the shell -> NaN (see sasmodels issue #577)
+    # core translated too far: top face at 40 + 11 = 51 > 50 = shell_length/2
     [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
       "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
       "core_n_sides": 4, "core_radius_polygon": 10, "core_half_height": 80, "core_truncation": 0.5,
-      "core_rotation": 45, "core_translation": 10},
-     [0.01, 0.1], [5.14899, 1.31752]],
+      "core_translation": 11},
+     [0.01, 0.1], [np.nan, np.nan]],
+    # corners of the core sticking out of the shell after a rotation of 45 deg (10 > inradius 8.86)
+    [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
+      "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
+      "core_n_sides": 4, "core_radius_polygon": 10, "core_half_height": 80, "core_truncation": 0.5,
+      "core_rotation": 45},
+     [0.01, 0.1], [np.nan, np.nan]],
+    # core of zero volume: valid, only the shell contributes
+    [{"background": 0, "scale": 1, "sld_core": 2., "sld_shell": 1., "sld_solvent": 0.,
+      "shell_n_sides": 4, "shell_radius_average": 10, "shell_length": 100,
+      "core_n_sides": 4, "core_radius_polygon": 0, "core_half_height": 80, "core_truncation": 0.5},
+     [0.01, 0.1], [3.05066, 0.72369]],
 
     # NEW: 2D, q along the a axis, for the orientations (0, 0, 0) and (0, -45, 0)
     # used in the review of PR #792 (singular directions of the bifrustum core)
