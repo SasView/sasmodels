@@ -170,7 +170,21 @@ def random():
     return pars
 
 tests = [
-    # Accuracy tests based on content in test/utest_other_models.py
+    # Values come from running the program. Validation was done by
+    # comparing a single shell model to the vesicle model, and a
+    # vesicle model to a core-shell model with scale adjust by the
+    # ratio of enclosed volume to shell volume.
+    #    python -m sasmodels.compare vesicle,multilayer_vesicle -double -pars \
+    #       n_shells=1 thick_shell=thickness thick_solvent=0 radius=30 thickness=5
+    #    python -m sasmodels.compare vesicle,core_shell_sphere -double -pars \
+    #       sld_core=sld_solvent sld_shell=sld radius=35 thickness=5 volfraction=0.001 \
+    #       scale="1,volfraction*(radius+thickness)**3/((radius+thickness)**3-radius**3)"
+    # A three layer model was compared directly to a core-multi-shell model
+    #    python -m sasmodels.compare multilayer_vesicle,core_multi_shell -double -pars -midq background=0 \
+    #       n_shells=3 n=5 thick_shell=15 thick_solvent=10 radius=30 sld_core=sld_solvent \
+    #       sld1=sld sld2=sld_solvent sld3=sld sld4=sld_solvent sld5=sld \
+    #       thickness1=thick_shell thickness2=thick_solvent thickness3=thick_shell thickness4=thick_solvent thickness5=thick_shell \
+    #       scale=1,"volfraction*(radius+thick_shell+thick_solvent+thick_shell+thick_solvent+thick_shell)**3/((radius+thick_shell+thick_solvent+thick_shell+thick_solvent+thick_shell)**3 - (radius+thick_shell+thick_solvent+thick_shell+thick_solvent)**3 + (radius+thick_shell+thick_solvent+thick_shell)**3-(radius+thick_shell+thick_solvent)**3+(radius+thick_shell)**3-radius**3)"
     [{'radius': 60.0,
       'thick_shell': 10.0,
       'thick_solvent': 10.0,
@@ -179,7 +193,7 @@ tests = [
       'n_shells': 2.0,
       'scale': 1.0,
       'background': 0.001,
-     }, 0.001, 122.1405],
+     }, 0.001, 258.83884408694377],
 
     [{'volfraction': 1.0,
       'radius': 60.0,
@@ -190,5 +204,5 @@ tests = [
       'n_shells': 2.0,
       'scale': 1.0,
       'background': 0.001,
-     }, (0.001, 0.30903), 1.61873],
+     }, (0.001, 0.30903), 3.4292717655779974],
     ]
