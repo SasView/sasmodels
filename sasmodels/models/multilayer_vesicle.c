@@ -10,6 +10,22 @@ form_volume(double radius,
 }
 
 static double
+shell_volume(double radius,
+          double thick_shell,
+          double thick_solvent,
+          double fp_n_shells)
+{
+    int n_shells = (int)(fp_n_shells + 0.5);
+    double rk = radius;
+    double total = 0.;
+    for (int k=0; k < n_shells; k++) {
+        total += M_4PI_3*(cube(rk+thick_shell) - cube(rk));
+        rk += thick_shell + thick_solvent;
+    }
+    return total;
+}
+
+static double
 multilayer_vesicle_kernel(double q,
           double radius,
           double thick_shell,
