@@ -5,9 +5,8 @@ Definition
 This model is a trivial extension of the core_shell_sphere function where the
 core is filled with solvent and is surrounded by $N$ shells of material
 (such as lipids) interleaved with $N - 1$ layers of solvent. For $N = 1$, this
-returns the same as the vesicle model, except for the normalisation, which here
-is to outermost volume. The shell thicknesses and SLD are constant for all
-shells as expected for a multilayer vesicle.
+returns the same as the vesicle model. The shell thicknesses and SLD are constant
+for all shells as expected for a multilayer vesicle.
 
 .. figure:: img/multi_shell_geometry.jpg
 
@@ -91,6 +90,19 @@ of the q vector which is defined as:
 
 For information about polarised and magnetic scattering, see
 the :ref:`magnetism` documentation.
+
+Modifications
+-------------
+
+* 2026-12-18 Normalization changed to the volume fraction of the shell
+
+Validation
+----------
+
+Compared a three shell vesicle with a five layer core-multi-shell sphere
+using solvent for the core and every other shell. Scale for the sphere
+model was set to volume fraction times the enclosing volume divided by
+the sum of the volumes of the individual shells.
 
 References
 ----------
