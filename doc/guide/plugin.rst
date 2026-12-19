@@ -460,7 +460,8 @@ The parameter names already used by the built-in models are listed below,
 grouped by the quantity they describe.  The list is kept in
 *sasmodels/parameter_categories.py*, and a test checks that every parameter
 of every model appears in it.  If your model needs a name that is not in the
-list, add it to the right category in that file.
+list, add it to the right category in that file. Use
+``python -m sasmodels.list_pars -v`` to see which models use each name.
 
 .. include:: parameter_names.inc
 
