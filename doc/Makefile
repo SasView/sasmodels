@@ -71,7 +71,10 @@ else
 	$(MKDIR) model/img
 endif
 
-build: model $(IMG_DEST) api ref/models/index.rst
+guide/parameter_names.inc: genparams.py ../sasmodels/parameter_categories.py
+	"$(PYTHON)" genparams.py
+
+build: model $(IMG_DEST) api ref/models/index.rst guide/parameter_names.inc
 ifdef ComSpec
 	rem cd ..\..
 	rem python setup.py build
