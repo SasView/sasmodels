@@ -41,15 +41,21 @@ The form factor $P(q)$ in 1D is calculated by [#Feigin1987]_:
 .. math::
 
     P(q) = \frac{f^2}{V_\text{particle}} \text{ where }
-    f = f_\text{core} + \sum_{\text{inter}_i=0}^N f_{\text{inter}_i} +
-    \sum_{\text{flat}_i=0}^N f_{\text{flat}_i} +f_\text{solvent}
+    f = f_\text{core} + \sum_{i=1}^N f_{\text{inter}_i} +
+    \sum_{i=2}^N f_{\text{flat}_i} + f_\text{solvent}
+
+where $N$ is *n_shells* and the first shell is the core. The uniform part of
+shell $i$ ends at radius $r_{\text{flat}_i}$, with
+$r_\text{core} = r_{\text{flat}_1}$, and the interface that follows it ends at
+$r_{\text{inter}_i} = r_{\text{flat}_i} + \Delta t_{\text{inter}_i}$. The outer
+radius of the particle is $r_N = r_{\text{inter}_N}$.
 
 For a spherically symmetric particle with a particle density $\rho_x(r)$
 the sld function can be defined as:
 
 .. math::
 
-    f_x = 4 \pi \int_{0}^{\infty} \rho_x(r)  \frac{\sin(qr)} {qr^2} r^2 dr
+    f_x = 4 \pi \int_{0}^{\infty} \rho_x(r)  \frac{\sin(qr)} {qr} r^2 dr
 
 
 so that individual terms can be calculated as follows:
@@ -58,35 +64,31 @@ so that individual terms can be calculated as follows:
 
     f_\text{core}
         &= 4 \pi \int_{0}^{r_\text{core}} \rho_\text{core}
-            \frac{\sin(qr)} {qr} r^2 dr \\
-        &= 3 \rho_\text{core} V(r_\text{core})
-          \left[ \frac{\sin(qr_\text{core}) - qr_\text{core} \cos(qr_\text{core})}
-                {qr_\text{core}^3} \right] \\
+            \frac{\sin(qr)} {qr} r^2 dr
+        = 3 \rho_\text{core} V(r_\text{core})
+            \frac{j_1(qr_\text{core})} {qr_\text{core}} \\
     f_{\text{inter}_i}
-        &= 4 \pi \int_{\Delta t_{ \text{inter}_i } } \rho_{ \text{inter}_i }
-            \frac{\sin(qr)} {qr} r^2 dr \\
-    f_{\text{shell}_i}
-        &= 4 \pi \int_{\Delta t_{ \text{inter}_i } } \rho_{ \text{flat}_i }
-            \frac{\sin(qr)} {qr} r^2 dr \\
-        &= 3 \rho_{\text{flat}_i} V (r_{\text{inter}_i}
-                                       + \Delta t_{\text{inter}_i})
-            \left[
-                \frac{\sin(qr_{\text{inter}_i} + \Delta t_{\text{inter}_i})
-                    - q (r_{\text{inter}_i} + \Delta t_{ \text{inter}_i })
-                    \cos(q(r_{\text{inter}_i} + \Delta t_{\text{inter}_i}))}
-                {q ( r_{\text{inter}_i} + \Delta t_{\text{inter}_i} )^3 }
-            \right] \\
-        &\quad {} - 3 \rho_{ \text{flat}_i } V (r_{\text{inter}_i})
-            \left[
-                \frac{\sin(qr_{\text{inter}_i})
-                    - qr_{\text{flat}_i} \cos(qr_{\text{inter}_i})}
-                {qr_{\text{inter}_i}^3}
-            \right] \\
+        &= 4 \pi \int_{r_{\text{flat}_i}}^{r_{\text{inter}_i}}
+            \rho_{ \text{inter}_i }(r) \frac{\sin(qr)} {qr} r^2 dr \\
+    f_{\text{flat}_i}
+        &= 4 \pi \int_{r_{\text{inter}_{i-1}}}^{r_{\text{flat}_i}}
+            \rho_{ \text{flat}_i } \frac{\sin(qr)} {qr} r^2 dr \\
+        &= 3 \rho_{\text{flat}_i} V(r_{\text{flat}_i})
+            \frac{j_1(qr_{\text{flat}_i})} {qr_{\text{flat}_i}}
+        - 3 \rho_{\text{flat}_i} V(r_{\text{inter}_{i-1}})
+            \frac{j_1(qr_{\text{inter}_{i-1}})} {qr_{\text{inter}_{i-1}}} \\
     f_\text{solvent}
         &= 4 \pi \int_{r_N}^{\infty} \rho_\text{solvent}
-            \frac{\sin(qr)} {qr} r^2 dr \\
-        &= 3 \rho_\text{solvent} V(r_N)
-            \left[ \frac{\sin(qr_N) - qr_N \cos(qr_N)} {qr_N^3} \right]
+            \frac{\sin(qr)} {qr} r^2 dr
+        = -3 \rho_\text{solvent} V(r_N) \frac{j_1(qr_N)} {qr_N}
+
+where the spherical Bessel function $j_1$ is
+
+.. math::
+
+    j_1(x) = \frac{\sin(x)}{x^2} - \frac{\cos(x)}{x}
+
+and the volume is $V(r) = \frac{4\pi}{3}r^3$.
 
 Here we assumed that the SLDs of the core and solvent are constant in $r$.
 The SLD at the interface between shells, $\rho_{\text {inter}_i}$
@@ -155,60 +157,36 @@ interface, we can find its contribution to the form factor $P(q)$
 .. math::
 
     f_{\text{inter}_i}
-        &= 4 \pi \int_{\Delta t_{\text{inter}_i} } \rho_{\text{inter}_i}
-            \frac{\sin(qr)}{qr} r^2 dr \\
         &= 4 \pi \sum_{j=1}^{n_\text{steps}}
-            \int_{r_j}^{r_{j+1}} \rho_{\text{inter}_i}(r_j)
+            \int_{r_{j-1}}^{r_j} \rho_{\text{inter}_i}(r)
                 \frac{\sin(qr)}{qr} r^2 dr \\
-        &\approx 4 \pi \sum_{j=1}^{n_\text{steps}}
-        \Biggl[
-             3 (\rho_{\text{inter}_i}(r_{j+1}) - \rho_{\text{inter}_i}(r_{j})) V (r_j)
-            \left[
-                \frac{r_j^2 \beta_\text{out}^2 \sin(\beta_\text{out})
-                    - (\beta_\text{out}^2-2) \cos(\beta_\text{out})}
-                {\beta_\text{out}^4}
-            \right] \\
-        &\quad {} - 3 (\rho_{\text{inter}_i}(r_{j+1}) - \rho_{\text{inter}_i}(r_{j})) V(r_{j-1})
-            \left[
-                \frac{r_{j-1}^2 \sin(\beta_\text{in})
-                    - (\beta_\text{in}^2-2) \cos(\beta_\text{in})}
-                {\beta_\text{in}^4}
-            \right] \\
-        &\quad {} + 3 \rho_{\text{inter}_i}(r_{j+1})  V(r_j)
-            \left[
-                \frac{\sin(\beta_\text{out}) - \cos(\beta_\text{out})}
-                {\beta_\text{out}^4}
-            \right] \\
-        &\quad {} - 3 \rho_{\text{inter}_i}(r_{j})  V(r_j)
-            \left[
-                \frac{\sin(\beta_\text{in}) - \cos(\beta_\text{in})}
-                {\beta_\text{in}^4}
-            \right]
-        \Biggr]
+        &\approx \sum_{j=1}^{n_\text{steps}}
+            \left[ g_j(r_j) - g_j(r_{j-1}) \right]
 
-where
+where sub-shell $j$ extends from $r_{j-1}$ to $r_j$. We assume
+$\rho_{\text{inter}_i}(r) \approx a_j + b_j r$ is linear within the sub-shell,
+with
 
 .. math::
-    :nowrap:
 
-    \begin{align*}
-    V(a) &= \frac {4\pi}{3}a^3
-        & {} & {} \\
-    a_\text{in} &\sim \frac{r_j}{r_{j+1} -r_j}
-        & a_\text{out} &\sim \frac{r_{j+1}}{r_{j+1} -r_j} \\
-    \beta_\text{in} &= qr_j
-        & \beta_\text{out} &= qr_{j+1}
-    \end{align*}
+    b_j = \frac{\rho_{\text{inter}_i}(r_j) - \rho_{\text{inter}_i}(r_{j-1})}
+        {r_j - r_{j-1}}, \quad
+    a_j = \rho_{\text{inter}_i}(r_{j-1}) - b_j r_{j-1}
 
-We assume $\rho_{\text{inter}_j} (r)$ is approximately linear
-within the sub-shell $j$.
+so that
+
+.. math::
+
+    g_j(r) = 3 V(r) \left[ a_j \frac{j_1(qr)}{qr}
+        + b_j r \frac{2qr \sin(qr) - \left((qr)^2 - 2\right) \cos(qr)}
+            {(qr)^4} \right]
 
 Finally the form factor can be calculated by
 
 .. math::
 
     P(q) = \frac{[f]^2} {V_\text{particle}} \mbox{ where } V_\text{particle}
-    = V(r_{\text{shell}_N})
+    = V(r_N)
 
 For 2D data the scattering intensity is calculated in the same way as 1D,
 where the $q$ vector is defined as
