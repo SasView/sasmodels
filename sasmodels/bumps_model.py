@@ -159,12 +159,13 @@ class Experiment(DataMixin):
     *model* is a :class:`Model` object.
 
     *cutoff* is the integration cutoff, which avoids computing the
-    the SAS model where the polydispersity weight is low.
+    the SAS model where the polydispersity weight is low. The default of 0
+    uses every point in the polydispersity mesh.
 
     The resulting model can be used directly in a Bumps FitProblem call.
     """
     _cache = None # type: dict[str, np.ndarray]
-    def __init__(self, data, model, cutoff=1e-5, name=None, extra_pars=None):
+    def __init__(self, data, model, cutoff=0., name=None, extra_pars=None):
         # type: (Data, Model, float, Optional[str], Optional[dict[str, BumpsParameter]]) -> None
         # Allow resolution function to define fittable parameters.  We do this
         # by creating reference parameters within the resolution object rather

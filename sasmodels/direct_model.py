@@ -46,9 +46,9 @@ def call_kernel(calculator, pars, cutoff=0., mono=False):
     *cutoff* is the limiting value for the product of dispersion weights used
     to perform the multidimensional dispersion calculation more quickly at a
     slight cost to accuracy. The default value of *cutoff=0* integrates over
-    the entire dispersion cube.  Using *cutoff=1e-5* can be 50% faster, but
-    with an error of about 1%, which is usually less than the measurement
-    uncertainty.
+    the entire dispersion cube.  Using *cutoff=1e-5* is faster, but the error
+    grows with the number of points in the distributions because the weight of
+    each point gets smaller.  It can be several percent for fine meshes.
 
     *mono* is True if polydispersity should be set to none on all parameters.
     """
@@ -359,9 +359,10 @@ class DirectModel(DataMixin):
 
     *model* is a model calculator return from :func:`.core.load_model`
 
-    *cutoff* is the polydispersity weight cutoff.
+    *cutoff* is the polydispersity weight cutoff. The default of 0 uses every
+    point in the polydispersity mesh. See :func:`call_kernel` for details.
     """
-    def __init__(self, data: Data, model: KernelModel, cutoff: float=1e-5) -> None:
+    def __init__(self, data: Data, model: KernelModel, cutoff: float=0.) -> None:
         # not type: (Data, KernelModel, float) -> None
         self.model = model
         self.cutoff = cutoff
@@ -601,6 +602,15 @@ def test_simple_interface():
     background, scale = 1e-4, 0.1
     pars = dict(radius=200, background=background, scale=scale)
     assert_near(Iq('sphere', [0.1], **pars), [perfect_target*scale + background])
+
+def test_polydispersity_mesh_refinement():
+    """Adding points to the polydispersity mesh should not change the result."""
+    pars = dict(radius=60, radius_pd=0.15, thickness=10, thickness_pd=0.15)
+    q = np.geomspace(0.005, 0.3, 20)
+    coarse = Iq('core_shell_sphere', q, radius_pd_n=35, thickness_pd_n=35, **pars)
+    fine = Iq('core_shell_sphere', q, radius_pd_n=150, thickness_pd_n=150, **pars)
+    # With cutoff=1e-5 the difference is several percent.
+    assert np.allclose(coarse, fine, rtol=0.01, atol=0)
 
 
 if __name__ == "__main__":
