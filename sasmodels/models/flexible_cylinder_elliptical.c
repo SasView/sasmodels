@@ -48,7 +48,7 @@ double flexible_cylinder_ex_kernel(double q,
 
     flex = Sk_WR(q,length,kuhn_length);
     flex *= crossSect;
-    flex *= M_PI*radius*radius*axis_ratio*axis_ratio*length;
+    flex *= M_PI*radius*radius*axis_ratio*length;
     flex *= cont*cont;
     flex *= 1.0e-4;
 

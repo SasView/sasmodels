@@ -135,16 +135,26 @@ def random():
     return pars
 
 tests = [
-    # Accuracy tests based on content in test/utest_other_models.py
-    # Currently fails in OCL
-    # [{'length':     1000.0,
-    #  'kuhn_length': 100.0,
-    #  'radius':       20.0,
-    #  'axis_ratio':    1.5,
-    #  'sld':           1.0,
-    #  'sld_solvent':   6.3,
-    #  'background':    0.0001,
-    # }, 0.001, 3509.2187],
+    # Same chain with a circular cross section, from flexible_cylinder test T1
+    [{'length':     1000.0,
+      'kuhn_length': 100.0,
+      'radius':       20.0,
+      'axis_ratio':    1.0,
+      'sld':           1.0,
+      'sld_solvent':   6.3,
+      'background':    0.0001,
+     }, 0.001, 3509.2187],
+
+    # Value from flexible_cylinder test T1, scaled by the ratio of the cross
+    # section areas (1.5) and of the averaged cross section terms (0.9999375)
+    [{'length':     1000.0,
+      'kuhn_length': 100.0,
+      'radius':       20.0,
+      'axis_ratio':    1.5,
+      'sld':           1.0,
+      'sld_solvent':   6.3,
+      'background':    0.0001,
+     }, 0.001, 5263.4990],
 
     # Tests with a range of parameters
     # Values computed with 10000 integration points
@@ -155,7 +165,7 @@ tests = [
       'sld':           1.0,
       'sld_solvent':   6.3,
       'background':    0.0001,
-     }, 1.0, 0.002238188259406479],
+     }, 1.0, 0.001525458839604319],
     [{'length':        10.0,
       'kuhn_length': 800.0,
       'radius':        2.0,
@@ -163,7 +173,7 @@ tests = [
       'sld':           6.0,
       'sld_solvent':  12.3,
       'background':    0.001,
-     }, 0.1, 0.39028135615503373],
+     }, 0.1, 0.7795627123100675],
     [{'length':        100.0,
       'kuhn_length': 800.0,
       'radius':       50.0,
@@ -171,5 +181,5 @@ tests = [
       'sld':           0.1,
       'sld_solvent':   5.1,
       'background':    0.0,
-     }, 1.0, 0.001848640535039348],
+     }, 1.0, 0.0004108090077865218],
     ]
