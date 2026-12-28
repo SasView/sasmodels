@@ -12,6 +12,7 @@ __pycache__
 /doc/api/
 /doc/model/
 /doc/guide/models
+/doc/guide/parameter_names.inc
 /pylint_violations.txt
 /coverage.xml
 /.mplconfig
