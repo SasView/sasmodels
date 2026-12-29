@@ -70,24 +70,32 @@ def sas_Si(x):
     return sici(x)[0]
 
 def sas_j1(x):
-    """return j1(x)"""
-    if np.isscalar(x):
-        retvalue = (sin(x) - x*cos(x))/x**2 if x != 0. else 0.
-    else:
-        with np.errstate(all='ignore'):
-            retvalue = (sin(x) - x*cos(x))/x**2
-        retvalue[x == 0.] = 0.
-    return retvalue
+    """return spherical j1(x)"""
+    from scipy.special import spherical_jn
 
+    # Verified against mpmath that this retains precision down to very low x.
+    # Did not do a speed check against a specialized spherical j1 using
+    # j1(x) = (sin(x) - x cos(x)) / x^2, with Taylor expansion below x=2.
+    return spherical_jn(1, x)
+
+def sas_JN(n: int, x):
+    from scipy.special import jn
+
+    return jn(n, x)
+
+SPH_J1C_CUTOFF = 0.7
+SPH_J1C_COEFF = np.array([-3/45360, 3/840, -3/30, 1])
 def sas_3j1x_x(x):
     """return 3*j1(x)/x"""
-    if np.isscalar(x):
-        retvalue = 3*(sin(x) - x*cos(x))/x**3 if x != 0. else 1.
-    else:
-        with np.errstate(all='ignore'):
-            retvalue = 3*(sin(x) - x*cos(x))/x**3
-        retvalue[x == 0.] = 1.
-    return retvalue
+    with np.errstate(all='ignore'):
+        retval = 3*(sin(x) - x*cos(x))/x**3
+    if not np.isscalar(x):
+        x = np.asarray(x)
+        index = x < SPH_J1C_CUTOFF
+        retval[index] = np.polyval(SPH_J1C_COEFF, x[index]**2)
+    elif x < SPH_J1C_COEFF:
+        retval = np.polyval(SPH_J1C_COEFF, x*x)
+    return retval
 
 def sas_2J1x_x(x):
     """return 2*J1(x)/x"""

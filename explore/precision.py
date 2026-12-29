@@ -293,16 +293,18 @@ add_function(
     shortname="J2",
 )
 add_function(
-    name="2 J1(x)/x",
+    name="2J1(x)/x",
     mp_function=lambda x: 2*mp.j1(x)/x,
     np_function=lambda x: 2*scipy.special.j1(x)/x,
     ocl_function=make_ocl("return sas_2J1x_x(q);", "sas_2J1x_x", ["lib/polevl.c", "lib/sas_J1.c"]),
 )
 add_function(
-    name="J1(x)",
-    mp_function=mp.j1,
-    np_function=scipy.special.j1,
-    ocl_function=make_ocl("return sas_J1(q);", "sas_J1", ["lib/polevl.c", "lib/sas_J1.c"]),
+    name="j1(x)",
+    # TODO: need to check x != 0 in mp_function
+    mp_function=lambda x: mp.sqrt(mp.pi / (2*x)) * mp.besselj(mp.fraction(3, 2), x),
+    np_function=lambda x: scipy.special.spherical_jn(1, x),
+    # TODO: opencl version loses precision below about x=2
+    ocl_function=make_ocl("return (sin(q) - q*cos(q))/(q*q);", "sas_j1", []),
 )
 add_function(
     name="Si(x)",
