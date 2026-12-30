@@ -34,7 +34,7 @@ Interface shapes are as follows:
 
     4: Lexp($-\nu z$)
 
-    5: Boucher ($(1-z^2)^(\nu/2-2)$)
+    5: Boucher ($(1-z^2)^{\nu/2-2}$)
 
 The form factor $P(q)$ in 1D is calculated by [#Feigin1987]_:
 
@@ -141,9 +141,10 @@ Boucher [#Boucher1983]_:
 
     \rho_{{inter}_i}(r) =
     \begin{cases}
-        \pm B\, \left(1-
-            (\frac{(r - r_{\text{flat}_i})}{\Delta t_{ \text{inter}_i }})^2
-            \right) ^(A/2-2)  + C  & \mbox{for } A \neq 0 \\
+        \pm B\, \left[1-
+            \left(\frac{(r - r_{\text{flat}_i})}{\Delta t_{ \text{inter}_i }}
+            \right)^2
+            \right]^{A/2-2}  + C  & \mbox{for } A \neq 0 \\
         \rho_{\text{flat}_{i+1}}  & \mbox{for } A = 0 \\
     \end{cases}
 
