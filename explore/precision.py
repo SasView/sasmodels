@@ -50,6 +50,7 @@ except ImportError:
 #import matplotlib; matplotlib.use('TkAgg')
 import pylab
 
+import sasmodels.special
 from sasmodels import core, data, direct_model, modelinfo
 
 
@@ -401,7 +402,8 @@ add_function(
     name="3 j1(x)/x",
     mp_function=lambda x: 3*(mp.sin(x)/x - mp.cos(x))/(x*x),
     # Note: no taylor expansion near 0
-    np_function=lambda x: 3*(np.sin(x)/x - np.cos(x))/(x*x),
+    #np_function=lambda x: 3*(np.sin(x)/x - np.cos(x))/(x*x),
+    np_function=sasmodels.special.sas_3j1x_x,
     ocl_function=make_ocl("return sas_3j1x_x(q);", "sas_j1c", ["lib/sas_3j1x_x.c"]),
 )
 add_function(
