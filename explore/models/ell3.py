@@ -133,6 +133,7 @@ def Fq(q, sld, sld_solvent, radius_equat_minor, radius_equat_major, radius_polar
 
         # Assume mesh size is small enough that we can form the entire mesh
         # for a single q. Cache values that are shared for the same mesh size.
+        # The caching assumes that q is sorted.
         if mesh_size != last_mesh:
             phi = z_outer*outer_m + outer_b
             pa_sinsq_phi = (pa*np.sin(phi)**2)[:, None]
@@ -141,8 +142,6 @@ def Fq(q, sld, sld_solvent, radius_equat_minor, radius_equat_major, radius_polar
             weights = w_outer[:, None]*w_inner[None, :]
             last_mesh = mesh_size
 
-#        with np.printoptions(formatter={'float_kind': lambda x: f"{x:.15e}"}, linewidth=1000):
-#            print(f"{qk=}\n{r[:,:10]}")
         fq = sas_3j1x_x(qk*r)
         F1_sum[k] = np.sum(weights*fq)
         F2_sum[k] = np.sum(weights*fq**2)
