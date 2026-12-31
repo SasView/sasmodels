@@ -419,23 +419,25 @@ def _random_pd(model_info, pars, is2d):
     name = [] # type: List[str]  # name of the next volume parameter
     default = [] # type: List[float]  # default val for that volume parameter
     for par in unoriented:
+        base_name = p.name.split('[')[0]
         if par.length_control is not None:
             slots = int(pars.get(par.length_control, 1) + 0.5)
-            name.extend(par.name+str(k+1) for k in range(slots))
+            name.extend(base_name+str(k+1) for k in range(slots))
             default.extend(par.default for k in range(slots))
         elif par.length > 1:
             slots = par.length
-            name.extend(par.name+str(k+1) for k in range(slots))
+            name.extend(base_name+str(k+1) for k in range(slots))
             default.extend(par.default for k in range(slots))
         else:
-            name.append(par.name)
+            name.append(base_name)
             default.append(par.default)
     weight = [pars.get(k, v) for k, v in zip(name, default)]  # relative weight
     weight = np.array(weight)/sum(weight) if weight else []  # normalize to probability
 
     # Clear the pd_n so we can tell which are selected
     for par in pd:
-        pars[par.name + '_pd_n'] = 0
+        base_name = p.name.split('[')[0]
+        pars[base_name + '_pd_n'] = 0
 
     # Select number of pd parameters to use.  The selection is biased
     # toward fewer pd parameters if there is already orientational pd
