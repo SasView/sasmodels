@@ -53,8 +53,16 @@ def cube(x):
 
 def sas_sinx_x(x):
     """return sin(x)/x"""
-    from numpy import sinc as _sinc
-    return _sinc(x/M_PI)
+    # numpy sinc function doesn't behave well. Use pure sin(x)/x instead.
+    with np.errstate(all='ignore'):
+        retval = sin(x)/x
+    if np.isscalar(x):
+        retvalue = sin(x)/x if x != 0 else 1.
+    else:
+        with np.errstate(all='ignore'):
+            retvalue = sin(x)/x
+        retvalue[x == 0] = 1.
+    return retvalue
 
 def powr(x, y):
     """return x^y for x>0"""

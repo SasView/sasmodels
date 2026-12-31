@@ -333,7 +333,8 @@ add_function(
     ## scipy sinc function is inaccurate and has an implied pi*x term
     #np_function=lambda x: scipy.special.sinc(x/pi),
     ## numpy sin(x)/x needs to check for x=0
-    np_function=lambda x: np.sin(x)/x,
+    #np_function=lambda x: np.sin(x)/x,
+    np_function=sasmodels.special.sas_sinx_x,
     ocl_function=make_ocl("return sas_sinx_x(q);", "sas_sinc"),
 )
 add_function(
