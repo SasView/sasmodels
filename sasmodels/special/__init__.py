@@ -92,17 +92,16 @@ def sas_JN(n: int, x):
 
     return jn(n, x)
 
-SPH_J1C_CUTOFF = 0.7
 SPH_J1C_COEFF = np.array([-3/45360, 3/840, -3/30, 1])
 def sas_3j1x_x(x):
     """return 3*j1(x)/x"""
+    cutoff = 0.07 if x.dtype == np.double else 0.7
     with np.errstate(all='ignore'):
         retval = 3*(sin(x) - x*cos(x))/x**3
     if not np.isscalar(x):
-        x = np.asarray(x)
-        index = x < SPH_J1C_CUTOFF
+        index = x < cutoff
         retval[index] = np.polyval(SPH_J1C_COEFF, x[index]**2)
-    elif x < SPH_J1C_COEFF:
+    elif x < cutoff:
         retval = np.polyval(SPH_J1C_COEFF, x*x)
     return retval
 
