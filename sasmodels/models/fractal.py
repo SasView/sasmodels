@@ -9,7 +9,7 @@ building blocks according the following equation:
     I(q) = \phi\ V_\text{block} (\rho_\text{block}
           - \rho_\text{solvent})^2 P(q)S(q) + \text{background}
 
-where $\phi$ is The volume fraction of the spherical "building block" particles
+where $\phi$ is the volume fraction of the spherical "building block" particles
 of radius $R_0$, $V_{block}$ is the volume of a single building block,
 $\rho_{solvent}$ is the scattering length density of the solvent, and
 $\rho_{block}$ is the scattering length density of the building blocks, and
@@ -43,7 +43,7 @@ For 2D data: The 2D scattering intensity is calculated in the same way as
 References
 ----------
 
-#.  J Teixeira, *J. Appl. Cryst.*, 21 (1988) 781-785
+#. J Teixeira, *J. Appl. Cryst.*, 21 (1988) 781-785 DOI:10.1107/S0021889888000263
 
 Authorship and Verification
 ----------------------------

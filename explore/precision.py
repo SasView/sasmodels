@@ -50,6 +50,7 @@ except ImportError:
 #import matplotlib; matplotlib.use('TkAgg')
 import pylab
 
+import sasmodels.special
 from sasmodels import core, data, direct_model, modelinfo
 
 
@@ -183,6 +184,7 @@ class Comparator:
             pylab.semilogx(x, target, '-', label="true value")
         if linear:
             pylab.xscale('linear')
+        #pylab.yscale('linear')
 
 def plotdiff(x, target, actual, label, diff):
     """
@@ -192,10 +194,20 @@ def plotdiff(x, target, actual, label, diff):
     """
     if diff == "relative":
         err = np.array([(abs((t-a)/t) if t != 0 else a) for t, a in zip(target, actual)], 'd')
+        if (err == 0).any():
+            if (err > 0).any():
+                err[err == 0] = err[err > 0].min()/2
+            else:
+                err[err == 0] = 1e-20
         #err = np.clip(err, 0, 1)
         pylab.loglog(x, err, '-', label=label, alpha=0.7)
     elif diff == "absolute":
         err = np.array([abs(t-a) for t, a in zip(target, actual)], 'd')
+        if (err == 0).any():
+            if (err > 0).any():
+                err[err == 0] = err[err > 0].min()/2
+            else:
+                err[err == 0] = 1e-20
         pylab.loglog(x, err, '-', label=label, alpha=0.7)
     else:
         limits = np.min(target), np.max(target)
@@ -282,16 +294,18 @@ add_function(
     shortname="J2",
 )
 add_function(
-    name="2 J1(x)/x",
+    name="2J1(x)/x",
     mp_function=lambda x: 2*mp.j1(x)/x,
     np_function=lambda x: 2*scipy.special.j1(x)/x,
     ocl_function=make_ocl("return sas_2J1x_x(q);", "sas_2J1x_x", ["lib/polevl.c", "lib/sas_J1.c"]),
 )
 add_function(
-    name="J1(x)",
-    mp_function=mp.j1,
-    np_function=scipy.special.j1,
-    ocl_function=make_ocl("return sas_J1(q);", "sas_J1", ["lib/polevl.c", "lib/sas_J1.c"]),
+    name="j1(x)",
+    # TODO: need to check x != 0 in mp_function
+    mp_function=lambda x: mp.sqrt(mp.pi / (2*x)) * mp.besselj(mp.fraction(3, 2), x),
+    np_function=lambda x: scipy.special.spherical_jn(1, x),
+    # TODO: opencl version loses precision below about x=2
+    ocl_function=make_ocl("return (sin(q) - q*cos(q))/(q*q);", "sas_j1", []),
 )
 add_function(
     name="Si(x)",
@@ -388,7 +402,8 @@ add_function(
     name="3 j1(x)/x",
     mp_function=lambda x: 3*(mp.sin(x)/x - mp.cos(x))/(x*x),
     # Note: no taylor expansion near 0
-    np_function=lambda x: 3*(np.sin(x)/x - np.cos(x))/(x*x),
+    #np_function=lambda x: 3*(np.sin(x)/x - np.cos(x))/(x*x),
+    np_function=sasmodels.special.sas_3j1x_x,
     ocl_function=make_ocl("return sas_3j1x_x(q);", "sas_j1c", ["lib/sas_3j1x_x.c"]),
 )
 add_function(
@@ -608,6 +623,37 @@ add_function(
     xaxis="$(Q R_g)^2$ (unitless)",
 )
 
+from sasmodels.special import fractal_sq
+
+
+def mp_fractal_sq(q, radius, fractal_dim, cor_length):
+    # Eq 16 from Texiera (1988), DOI:10.1107/S0021889888000263
+    D = fractal_dim
+    if D == 0:
+        term = 1
+    elif D == 1:
+        term = 1 if q == 0 else mp.atan(q*cor_length)/(q*radius)
+    elif q == 0:
+        term = mp.power(cor_length/radius, D)*mp.gamma(D+1)
+    else:
+        t1 = mp.power(q*radius, -D)
+        t2 = D*mp.gamma(D-1) / mp.power(1 + 1/(q*cor_length)**2, (D-1)/2)
+        t3 = mp.sin((D-1)*mp.atan(q*cor_length))
+        term = t1*t2*t3
+
+    return 1 + term
+
+FRACTAL_RADIUS=30
+FRACTAL_DIM=1.6
+FRACTAL_CORR=421
+add_function(
+    name="fractal",
+    mp_function=lambda x: mp_fractal_sq(x, FRACTAL_RADIUS, FRACTAL_DIM, FRACTAL_CORR),
+    np_function=lambda x: fractal_sq(x, FRACTAL_RADIUS, FRACTAL_DIM, FRACTAL_CORR),
+    ocl_function=make_ocl(f"return fractal_sq(q, {FRACTAL_RADIUS}, {FRACTAL_DIM}, {FRACTAL_CORR});",
+                          "fractal", source=["lib/sas_gamma.c", "lib/fractal_sq.c"]),
+)
+
 
 RADIUS=3000
 LENGTH=30
@@ -685,6 +731,7 @@ add_function(
     np_function=scipy.special.gammaln,
     ocl_function=make_ocl(lanczos_gamma, "lgamma"),
 )
+
 
 replacement_expm1 = """\
       double x = (double)q;  // go back to float for single precision kernels

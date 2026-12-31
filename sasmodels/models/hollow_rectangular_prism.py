@@ -97,7 +97,7 @@ References
 See also Onsager [#Onsager1949]_.
 
 .. [#Nayuk2012] R Nayuk and K Huber, *Z. Phys. Chem.*, 226 (2012) 837-854
-.. [#Onsager1949] L. Onsager, *Ann. New York Acad. Sci.*, 51 (1949) 627-659
+.. [#Onsager1949] L Onsager, *Ann. New York Acad. Sci.*, 51 (1949) 627-659
 
 Authorship and Verification
 ----------------------------
@@ -132,9 +132,9 @@ parameters = [["sld", "1e-6/Ang^2", 6.3, [-inf, inf], "sld",
                "Solvent scattering length density"],
               ["length_a", "Ang", 35, [0, inf], "volume",
                "Shortest, external, size of the parallelepiped"],
-              ["b2a_ratio", "Ang", 1, [0, inf], "volume",
+              ["b2a_ratio", "", 1, [0, inf], "volume",
                "Ratio sides b/a"],
-              ["c2a_ratio", "Ang", 1, [0, inf], "volume",
+              ["c2a_ratio", "", 1, [0, inf], "volume",
                "Ratio sides c/a"],
               ["thickness", "Ang", 1, [0, inf], "volume",
                "Thickness of parallelepiped"],

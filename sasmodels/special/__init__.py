@@ -16,7 +16,8 @@ import numpy as np
 
 # Functions to add to our standard set
 # C99 standard math library functions
-from numpy import cos, inf, nan, sin
+from numpy import acos, asin, atan, cos, inf, nan, pow, sin, tan
+from scipy.special import gamma as sas_gamma
 from scipy.special import j1 as sas_J1
 
 # Gaussians
@@ -78,24 +79,32 @@ def sas_Si(x):
     return sici(x)[0]
 
 def sas_j1(x):
-    """return j1(x)"""
-    if np.isscalar(x):
-        retvalue = (sin(x) - x*cos(x))/x**2 if x != 0. else 0.
-    else:
-        with np.errstate(all='ignore'):
-            retvalue = (sin(x) - x*cos(x))/x**2
-        retvalue[x == 0.] = 0.
-    return retvalue
+    """return spherical j1(x)"""
+    from scipy.special import spherical_jn
 
+    # Verified against mpmath that this retains precision down to very low x.
+    # Did not do a speed check against a specialized spherical j1 using
+    # j1(x) = (sin(x) - x cos(x)) / x^2, with Taylor expansion below x=2.
+    return spherical_jn(1, x)
+
+def sas_JN(n: int, x):
+    from scipy.special import jn
+
+    return jn(n, x)
+
+SPH_J1C_CUTOFF = 0.7
+SPH_J1C_COEFF = np.array([-3/45360, 3/840, -3/30, 1])
 def sas_3j1x_x(x):
     """return 3*j1(x)/x"""
-    if np.isscalar(x):
-        retvalue = 3*(sin(x) - x*cos(x))/x**3 if x != 0. else 1.
-    else:
-        with np.errstate(all='ignore'):
-            retvalue = 3*(sin(x) - x*cos(x))/x**3
-        retvalue[x == 0.] = 1.
-    return retvalue
+    with np.errstate(all='ignore'):
+        retval = 3*(sin(x) - x*cos(x))/x**3
+    if not np.isscalar(x):
+        x = np.asarray(x)
+        index = x < SPH_J1C_CUTOFF
+        retval[index] = np.polyval(SPH_J1C_COEFF, x[index]**2)
+    elif x < SPH_J1C_COEFF:
+        retval = np.polyval(SPH_J1C_COEFF, x*x)
+    return retval
 
 def sas_2J1x_x(x):
     """return 2*J1(x)/x"""
@@ -107,6 +116,30 @@ def sas_2J1x_x(x):
         retvalue[x == 0] = 1.
     return retvalue
 
+def fractal_sq(q, radius, fractal_dim, cor_length):
+    # Calculate S(q) using Eq(16) from Teixeira (1988), DOI:10.1107/S0021889888000263
+    # with terms rearranged so that limiting cases are easier to calculate.
+    # In particular, multiply by (qξ)^D/(qξ)^D and convert DΓ(D-1) to Γ(D+1)/(D-1)
+    # giving (ξ/r)^D Γ(D+1), sin((D-1)atan(qξ))/((D-1)qξ) and ((qξ)² + 1.)^-((D-1)/2)
+    # Values checked against 500 bit floating point using the original equations.
+    with np.errstate(all='ignore'):
+        if fractal_dim == 0:
+            # sin(atan(x)) = x/√(1+x²) so terms t2 and t3 below cancel
+            term = np.ones_like(q)
+        elif fractal_dim == 1:
+            # lim x->0 sin(a x)/x = a, so t1 -> ξ/r and t2 -> atan(qξ)/(qξ)
+            term = atan(q*cor_length) / (q*radius)
+            term[q == 0] = 1.
+        else:
+            Dm1 = fractal_dim - 1.
+            t1 = pow(cor_length/radius, fractal_dim) * sas_gamma(fractal_dim + 1.)
+            t2 = sin(Dm1*atan(q*cor_length)) / (Dm1*q*cor_length)
+            t2[q == 0] = 1.
+            t3 = pow(square(q*cor_length) + 1., -0.5*Dm1)
+            # t3 = 1 at q = 0
+            term = t1*t2*t3
+
+    return 1 + term
 
 
 _cached_roots_legendre = cache(roots_legendre)
