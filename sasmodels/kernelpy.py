@@ -190,10 +190,11 @@ class PyKernel(Kernel):
             elif model_info.Iqac:
                 def _form():
                     dtheta, dphi = parameter_vector[-2:]
-                    _jitter_inv = Ry(-dtheta)@Rz(-dphi)
+                    _jitter_inv = Ry(-dtheta)@Rx(-dphi)
                     _rotate_inv = _jitter_inv@self._view_inv
                     q = _rotate_inv@np.vstack((qx, qy, qz))
-                    return model_info.Iqac(q[0], q[2], *kernel_args)
+                    qab, qc = np.sqrt(q[0]**2+q[1]**2), q[2]
+                    return model_info.Iqac(qab, qc, *kernel_args)
                 self._form = _form
             else:
                 form = model_info.Iqxy
@@ -278,25 +279,7 @@ class PyKernel(Kernel):
             theta, phi, psi = parameters[-3:]
             self._view_inv = Rz(-psi)@Ry(-theta)@Rz(-phi)
             parameters[-3:] = 0. # Default is no jitter
-
-            if 0:
-                theta, phi, psi = np.radians(theta), np.radians(phi), np.radians(psi)
-                sin_theta, cos_theta = np.sin(theta), np.cos(theta)
-                sin_phi, cos_phi = np.sin(phi), np.cos(phi)
-                sin_psi, cos_psi = np.sin(psi), np.cos(psi)
-                V11 = -sin_phi*sin_psi + cos_phi*cos_psi*cos_theta
-                V12 = +sin_phi*cos_psi*cos_theta + sin_psi*cos_phi
-                V21 = -sin_phi*cos_psi - sin_psi*cos_phi*cos_theta
-                V22 = -sin_phi*sin_psi*cos_theta + cos_phi*cos_psi
-                V31 = +sin_theta*cos_phi
-                V32 = +sin_phi*sin_theta
-                rot = np.array([[V11, V21, V31], [V12, V22, V32]])
-                r = np.sum((rot - self._view_inv[:2])**2)
-                if r > 1e-14:
-                    print("angles", theta, phi, psi, r)
-                    print(rot)
-                    print(self._view_inv[:2])
-                    raise Hell
+            dtheta_index = -3
 
         elif self.info.Iqac:
             # Like Iqabc, the last two parameters (theta, phi) start with
@@ -304,10 +287,13 @@ class PyKernel(Kernel):
             theta, phi = parameters[-2:]
             self._view_inv = Ry(-theta)@Rz(-phi)
             parameters[-2:] = 0. # Default is no jitter
+            dtheta_index = -2
+
         else:
             # Unused. self._rotate is used within form, which
             # is specialized for the Iqabc and Iqac cases.
             self._view_inv = np.eye(3)
+            dtheta_index = 0
 
         if call_details.num_active == 0:
             total = self._form()
@@ -348,6 +334,13 @@ class PyKernel(Kernel):
                 weight = partial_weight * pd_weight[p0_offset + p0_index]
                 parameters[p0_par] = pd_value[p0_offset + p0_index]
                 p0_index += 1
+
+                # TODO: Not sure if dtheta weight should adjust overall weight.
+                # TODO: Can pre-compute this if dtheta is not the inner most loop.
+                if dtheta_index != 0:
+                    dtheta_weight = np.fabs(np.cos(np.radians(parameters[dtheta_index])))
+                    weight *= dtheta_weight
+
                 if weight > cutoff:
                     # Call the scattering function.
                     # Assume that NaNs are only generated if the parameters are bad;
