@@ -1255,23 +1255,28 @@ def _get_bins(qx, qy):
     x_size = xmax - xmin
     y_size = ymax - ymin
 
-    # estimate the # of pixels on each axes
-    npix_y = int(np.floor(np.sqrt(len(qx))))
-    npix_x = int(np.floor(len(qy) / npix_y))
+    # PAK: modified from sasview to preserve square pixels
+    # Pixels should be square. Use aspect ratio to compute nx and ny
+    # given nx ny ~ n and nx / ny ~ x_size / y_size
+    aspect = x_size / y_size
+    n = len(qx)
+    npix_x = int(np.round(np.sqrt(n*aspect)))
+    npix_y = int(np.round(n/npix_x))
 
     # bin size: x- & y-directions
     xstep = x_size / (npix_x - 1)
     ystep = y_size / (npix_y - 1)
+    step = (xstep + ystep)/2
 
     # max and min taking account of the bin sizes
-    xmax = xmax + xstep / 2.0
-    xmin = xmin - xstep / 2.0
-    ymax = ymax + ystep / 2.0
-    ymin = ymin - ystep / 2.0
+    xmax = xmax + step / 2.0
+    xmin = xmin - step / 2.0
+    ymax = ymax + step / 2.0
+    ymin = ymin - step / 2.0
 
     # store x and y bin centers in q space
-    x_bins = np.linspace(xmin, xmax, npix_x)
-    y_bins = np.linspace(ymin, ymax, npix_y)
+    x_bins = np.linspace(xmin, xmax, npix_x + 1)
+    y_bins = np.linspace(ymin, ymax, npix_y + 1)
 
     return x_bins, y_bins
 
