@@ -17,7 +17,13 @@ import numpy as np
 # Functions to add to our standard set
 # C99 standard math library functions
 from numpy import acos, asin, atan, cos, inf, nan, pow, sin, tan
+from scipy.special import erf as sas_erf
+from scipy.special import erfc as sas_erfc
 from scipy.special import gamma as sas_gamma
+from scipy.special import gammainc as sas_gammainc
+from scipy.special import gammaincc as sas_gammaincc
+from scipy.special import gammaln as sas_gammaln
+from scipy.special import j0 as sas_J0
 from scipy.special import j1 as sas_J1
 
 # Gaussians
