@@ -260,19 +260,22 @@ def add_function(name, mp_function, np_function, ocl_function,
 add_function(
     name="J0(x)",
     mp_function=mp.j0,
-    np_function=scipy.special.j0,
+    #np_function=scipy.special.j0,
+    np_function=sasmodels.special.sas_J0,
     ocl_function=make_ocl("return sas_J0(q);", "sas_J0", ["lib/polevl.c", "lib/sas_J0.c"]),
 )
 add_function(
     name="J1(x)",
     mp_function=mp.j1,
-    np_function=scipy.special.j1,
+    #np_function=scipy.special.j1,
+    np_function=sasmodels.special.sas_J1,
     ocl_function=make_ocl("return sas_J1(q);", "sas_J1", ["lib/polevl.c", "lib/sas_J1.c"]),
 )
 add_function(
     name="JN(-3, x)",
     mp_function=lambda x: mp.besselj(-3, x),
-    np_function=lambda x: scipy.special.jn(-3, x),
+    #np_function=lambda x: scipy.special.jn(-3, x),
+    np_function=lambda x: sasmodels.special.sas_JN(-3, x),
     ocl_function=make_ocl("return sas_JN(-3, q);", "sas_JN",
                           ["lib/polevl.c", "lib/sas_J0.c", "lib/sas_J1.c", "lib/sas_JN.c"]),
     shortname="J-3",
@@ -280,7 +283,8 @@ add_function(
 add_function(
     name="JN(3, x)",
     mp_function=lambda x: mp.besselj(3, x),
-    np_function=lambda x: scipy.special.jn(3, x),
+    #np_function=lambda x: scipy.special.jn(3, x),
+    np_function=lambda x: sasmodels.special.sas_JN(3, x),
     ocl_function=make_ocl("return sas_JN(3, q);", "sas_JN",
                           ["lib/polevl.c", "lib/sas_J0.c", "lib/sas_J1.c", "lib/sas_JN.c"]),
     shortname="J3",
@@ -288,7 +292,8 @@ add_function(
 add_function(
     name="JN(2, x)",
     mp_function=lambda x: mp.besselj(2, x),
-    np_function=lambda x: scipy.special.jn(2, x),
+    #np_function=lambda x: scipy.special.jn(2, x),
+    np_function=lambda x: sasmodels.special.sas_JN(2, x),
     ocl_function=make_ocl("return sas_JN(2, q);", "sas_JN",
                           ["lib/polevl.c", "lib/sas_J0.c", "lib/sas_J1.c", "lib/sas_JN.c"]),
     shortname="J2",
@@ -310,7 +315,8 @@ add_function(
 add_function(
     name="Si(x)",
     mp_function=mp.si,
-    np_function=lambda x: scipy.special.sici(x)[0],
+    #np_function=lambda x: scipy.special.sici(x)[0],
+    np_function=sasmodels.special.sas_Si,
     ocl_function=make_ocl("return sas_Si(q);", "sas_Si", ["lib/sas_Si.c"]),
 )
 #import fnlib
@@ -333,7 +339,8 @@ add_function(
     ## scipy sinc function is inaccurate and has an implied pi*x term
     #np_function=lambda x: scipy.special.sinc(x/pi),
     ## numpy sin(x)/x needs to check for x=0
-    np_function=lambda x: np.sin(x)/x,
+    #np_function=lambda x: np.sin(x)/x,
+    np_function=sasmodels.special.sas_sinx_x,
     ocl_function=make_ocl("return sas_sinx_x(q);", "sas_sinc"),
 )
 add_function(
@@ -346,14 +353,14 @@ add_function(
 add_function(
     name="gamma(x)",
     mp_function=mp.gamma,
-    np_function=scipy.special.gamma,
+    np_function=sasmodels.special.sas_gamma,
     ocl_function=make_ocl("return sas_gamma(q);", "sas_gamma", ["lib/sas_gamma.c"]),
     limits=(-3.1, 10),
 )
 add_function(
     name="gammaln(x)",
     mp_function=mp.loggamma,
-    np_function=scipy.special.gammaln,
+    np_function=sasmodels.special.sas_gammaln,
     ocl_function=make_ocl("return sas_gammaln(q);", "sas_gammaln", ["lib/sas_gammainc.c"]),
     #ocl_function=make_ocl("return lgamma(q);", "sas_gammaln"),
 )
@@ -361,27 +368,27 @@ add_function(
     # Note: "a" is given as A=... on the command line via parse_extra_pars
     name="gammainc(x)",
     mp_function=lambda x, a=A: mp.gammainc(a, a=0, b=x)/mp.gamma(a),
-    np_function=lambda x, a=A: scipy.special.gammainc(a, x),
+    np_function=lambda x, a=A: sasmodels.special.sas_gammainc(a, x),
     ocl_function=make_ocl("return sas_gammainc(%.15g,q);"%A, "sas_gammainc", ["lib/sas_gammainc.c"]),
 )
 add_function(
     # Note: "a" is given as A=... on the command line via parse_extra_pars
     name="gammaincc(x)",
     mp_function=lambda x, a=A: mp.gammainc(a, a=x, b=mp.inf)/mp.gamma(a),
-    np_function=lambda x, a=A: scipy.special.gammaincc(a, x),
+    np_function=lambda x, a=A: sasmodels.special.sas_gammaincc(a, x),
     ocl_function=make_ocl("return sas_gammaincc(%.15g,q);"%A, "sas_gammaincc", ["lib/sas_gammainc.c"]),
 )
 add_function(
     name="erf(x)",
     mp_function=mp.erf,
-    np_function=scipy.special.erf,
+    np_function=sasmodels.special.sas_erf,
     ocl_function=make_ocl("return sas_erf(q);", "sas_erf", ["lib/polevl.c", "lib/sas_erf.c"]),
     limits=(-5., 5.),
 )
 add_function(
     name="erfc(x)",
     mp_function=mp.erfc,
-    np_function=scipy.special.erfc,
+    np_function=sasmodels.special.sas_erfc,
     ocl_function=make_ocl("return sas_erfc(q);", "sas_erfc", ["lib/polevl.c", "lib/sas_erf.c"]),
     limits=(-5., 5.),
 )
