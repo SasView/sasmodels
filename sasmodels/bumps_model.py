@@ -6,8 +6,7 @@ bumps *Parameter* box for each kernel parameter.  *Model* accepts keyword
 arguments to set the initial value for each parameter.
 
 :class:`Experiment` combines the *Model* function with a data file loaded by
-the sasview data loader.  *Experiment* takes a *cutoff* parameter controlling
-how far the polydispersity integral extends.
+the sasview data loader.
 
 """
 
@@ -114,8 +113,6 @@ class Model:
 
     *model* is a runnable module as returned from :func:`.core.load_model`.
 
-    *cutoff* is the polydispersity weight cutoff.
-
     Any additional *key=value* pairs are model dependent parameters.
     """
     def __init__(self, model, **kwargs):
@@ -158,9 +155,7 @@ class Experiment(DataMixin):
 
     *model* is a :class:`Model` object.
 
-    *cutoff* is the integration cutoff, which avoids computing the
-    the SAS model where the polydispersity weight is low. The default of 0
-    uses every point in the polydispersity mesh.
+    *cutoff* is deprecated and ignored. See :func:`.direct_model.call_kernel`.
 
     The resulting model can be used directly in a Bumps FitProblem call.
     """

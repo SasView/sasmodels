@@ -348,7 +348,7 @@ class SasviewModel:
     output_name = "Intensity"
     output_unit = "cm^{-1}"
 
-    #: default cutoff for polydispersity (0 uses every point in the mesh)
+    #: deprecated polydispersity cutoff (0 uses every point in the mesh)
     cutoff = 0.
 
     # Note: Use non-mutable values for class attributes to avoid errors

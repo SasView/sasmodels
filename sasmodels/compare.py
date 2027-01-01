@@ -83,7 +83,7 @@ Options (* for default):
     -maxdim[=inf] limit randomly generate particle dimensions to maxdim
 
     === calculation options ===
-    -cutoff=1e-5* cutoff value for including a point in polydispersity
+    -cutoff=0* deprecated and ignored
     -accuracy=Low accuracy of the resolution calculation Low, Mid, High, Xhigh
     -neval=1 sets the number of evals for more accurate timing
     -ngauss=0 overrides the number of points in the 1-D gaussian quadrature

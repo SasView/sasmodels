@@ -43,12 +43,8 @@ def call_kernel(calculator, pars, cutoff=0., mono=False):
     """
     Call *kernel* returned from *model.make_kernel* with parameters *pars*.
 
-    *cutoff* is the limiting value for the product of dispersion weights used
-    to perform the multidimensional dispersion calculation more quickly at a
-    slight cost to accuracy. The default value of *cutoff=0* integrates over
-    the entire dispersion cube.  Using *cutoff=1e-5* is faster, but the error
-    grows with the number of points in the distributions because the weight of
-    each point gets smaller.  It can be several percent for fine meshes.
+    *cutoff* is deprecated and ignored.  The calculation always integrates over
+    the entire dispersion cube.
 
     *mono* is True if polydispersity should be set to none on all parameters.
     """
@@ -56,7 +52,7 @@ def call_kernel(calculator, pars, cutoff=0., mono=False):
     #print("in call_kernel: pars:", list(zip(*mesh))[0])
     call_details, values, is_magnetic = make_kernel_args(calculator, mesh)
     #print("in call_kernel: values:", values)
-    return calculator(call_details, values, cutoff, is_magnetic)
+    return calculator(call_details, values, 0.0, is_magnetic)
 
 def call_Fq(calculator, pars, cutoff=0., mono=False):
     # type: (Kernel, ParameterSet, float, bool) -> np.ndarray
@@ -68,13 +64,15 @@ def call_Fq(calculator, pars, cutoff=0., mono=False):
     Use parameter *radius_effective_mode* to select the effective radius
     calculation to use amongst the *radius_effective_modes* list given in the
     model.
+
+    *cutoff* is deprecated and ignored.
     """
     R_eff_type = int(pars.pop(RADIUS_MODE_ID, 1.0))
     mesh = get_mesh(calculator.info, pars, dim=calculator.dim, mono=mono)
     #print("in call_Fq: pars", list(zip(*mesh))[0])
     call_details, values, is_magnetic = make_kernel_args(calculator, mesh)
     #print("in call_Fq: values:", values)
-    return calculator.Fq(call_details, values, cutoff, is_magnetic, R_eff_type)
+    return calculator.Fq(call_details, values, 0.0, is_magnetic, R_eff_type)
 
 def call_profile(model_info, pars=None):
     # type: (ModelInfo, ParameterSet) -> Tuple[np.ndarray, np.ndarray, Tuple[str, str]]
@@ -359,8 +357,7 @@ class DirectModel(DataMixin):
 
     *model* is a model calculator return from :func:`.core.load_model`
 
-    *cutoff* is the polydispersity weight cutoff. The default of 0 uses every
-    point in the polydispersity mesh. See :func:`call_kernel` for details.
+    *cutoff* is deprecated and ignored. See :func:`call_kernel`.
     """
     def __init__(self, data: Data, model: KernelModel, cutoff: float=0.) -> None:
         # not type: (Data, KernelModel, float) -> None
@@ -603,14 +600,18 @@ def test_simple_interface():
     pars = dict(radius=200, background=background, scale=scale)
     assert_near(Iq('sphere', [0.1], **pars), [perfect_target*scale + background])
 
-def test_polydispersity_mesh_refinement():
-    """Adding points to the polydispersity mesh should not change the result."""
-    pars = dict(radius=60, radius_pd=0.15, thickness=10, thickness_pd=0.15)
-    q = np.geomspace(0.005, 0.3, 20)
-    coarse = Iq('core_shell_sphere', q, radius_pd_n=35, thickness_pd_n=35, **pars)
-    fine = Iq('core_shell_sphere', q, radius_pd_n=150, thickness_pd_n=150, **pars)
-    # With cutoff=1e-5 the difference is several percent.
-    assert np.allclose(coarse, fine, rtol=0.01, atol=0)
+def test_cutoff_is_ignored():
+    """The deprecated cutoff should not remove points from the mesh."""
+    from .core import load_model
+    model = load_model('core_shell_sphere')
+    kernel = model.make_kernel([np.geomspace(0.005, 0.3, 20)])
+    pars = dict(radius_pd=0.15, radius_pd_n=35)
+    # A cutoff of 1 would remove every point if it reached the calculator.
+    assert np.array_equal(call_kernel(kernel, dict(pars), cutoff=1.),
+                          call_kernel(kernel, dict(pars)))
+    for actual, target in zip(call_Fq(kernel, dict(pars), cutoff=1.),
+                              call_Fq(kernel, dict(pars))):
+        assert np.array_equal(actual, target)
 
 
 if __name__ == "__main__":

@@ -32,8 +32,5 @@ model.theta_pd.range(0, 360)
 model.background.range(0,1000)
 model.scale.range(0, 10)
 
-#cutoff = 0     # no cutoff on polydispersity loops (default)
-#cutoff = 1e-5  # faster, less accurate for fine meshes
-cutoff = 1e-3  # low precision cutoff
-M = Experiment(data=radial_data, model=model, cutoff=cutoff)
+M = Experiment(data=radial_data, model=model)
 problem = FitProblem(M)

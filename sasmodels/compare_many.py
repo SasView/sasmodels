@@ -214,8 +214,8 @@ If it starts with "2d" then it is a 2-dimensional problem, with linearly
 spaced points Q points from -1.0 to 1.0 in each dimension. The usual
 values are "1d100" for 1-D and "2d32" for 2-D.
 
-CUTOFF is the cutoff value to use for the polydisperse distribution. Weights
-below the cutoff will be ignored.  Use "mono" for monodisperse models.  The
+CUTOFF is deprecated and its value is ignored, but a number is still needed
+for polydisperse models.  Use "mono" for monodisperse models.  The
 choice of polydisperse parameters, and the number of points in the distribution
 is set in compare.py defaults for each model.
 
