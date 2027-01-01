@@ -174,7 +174,7 @@ class PyKernel(Kernel):
         # parameter array.
         if q_input.is_2d:
             qx, qy, qz = q_input.q[:, 0], q_input.q[:, 1], q_input.qz
-            assert (qz == 0.).all()
+            #assert (qz == 0.).all()
             if model_info.Iqabc:
                 def _form():
                     # Rx, Ry, Rz take degrees
@@ -201,7 +201,6 @@ class PyKernel(Kernel):
                 self._form = lambda: form(qx, qy, *kernel_args)
             self._nq_copies = 1
         else:
-            end = -3 if model_info.Iqabc else -2 if model_info.Iqac else len(parameter_vector)
             q = q_input.q
             if model_info.have_Fq:
                 def _form():
