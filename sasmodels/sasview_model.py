@@ -348,8 +348,8 @@ class SasviewModel:
     output_name = "Intensity"
     output_unit = "cm^{-1}"
 
-    #: default cutoff for polydispersity
-    cutoff = 1e-5
+    #: deprecated polydispersity cutoff (0 uses every point in the mesh)
+    cutoff = 0.
 
     # Note: Use non-mutable values for class attributes to avoid errors
     #: parameters that are not fitted
@@ -877,6 +877,22 @@ def test_cylinder():
     cylinder = Cylinder()
     # Smoke test: does it run without error?
     cylinder.evalDistribution([0.1, 0.1])
+
+def test_polydispersity_mesh_refinement():
+    # type: () -> None
+    """
+    Test that adding points to the polydispersity mesh doesn't change the result.
+    """
+    model = _make_standard_model('core_shell_sphere')()
+    q = np.geomspace(0.005, 0.3, 20)
+    results = []
+    for npts in (35, 150):
+        for par in ('radius', 'thickness'):
+            model.setParam(par + '.width', 0.15)
+            model.setParam(par + '.npts', npts)
+        results.append(model.evalDistribution(q))
+    # With cutoff=1e-5 the difference is several percent.
+    assert np.allclose(results[0], results[1], rtol=0.01, atol=0)
 
 def test_structure_factor():
     # type: () -> float

@@ -29,7 +29,6 @@ data = radial_data if section != "tangential" else tan_data
 theta = 89.9 if section != "tangential" else 0
 phi = 90
 kernel = load_model(name, dtype="single")
-cutoff = 1e-3
 
 if name == "ellipsoid":
     pars = dict(
@@ -179,12 +178,10 @@ else:
     print("No parameters for %s"%name)
     sys.exit(1)
 
-model.cutoff = cutoff
 M = Experiment(data=data, model=model)
 if section == "both":
     tan_model = Model(model.sasmodel, **model.parameters())
     tan_model.phi = model.phi - 90
-    tan_model.cutoff = cutoff
     tan_M = Experiment(data=tan_data, model=tan_model)
     problem = FitProblem([M, tan_M])
 else:
