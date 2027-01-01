@@ -1,9 +1,7 @@
 r"""
 This model provides the form factor for a right prism whose cross-section is a regular polygon.
-Orientation averaging is done by using the Fibonacci quadrature.
-This quadrature provides a quasi-uniform distribution of points on the unit sphere
-using the golden ratio. The number of points to generate on the unit sphere is set to 500 points, it usually provides
-a good balance between accuracy and computational efficiency.
+Orientation averaging is done with nested Gauss-Legendre quadrature. The number of points increases
+with the product of *q* and the size of the particle, so that the oscillations of the form factor are resolved.
 
 Definition
 ----------
@@ -99,18 +97,16 @@ Orientation average: The 1D form factor corresponds to the orientation average w
 Instead of rotating the shape through all the possible orientations,
 it is equivalent to integrate the 3D scattering vector over a sphere of radius q with the shape in its reference orientation.
 
-The sphere is sampled using Fibonacci quadrature to provide a quasi-uniform distribution of points on the unit sphere.
-The distribution of the N points is computed using the golden ratio (see fibonacci.py).
-Each point of the quadrature on the unit sphere corresponds to a vector :math:`\mathbf{u}_{j}`.
-In the sum, all weights :math:`w_j` are taken identical and equal to :math:`\frac{1}{N}`.
+With :math:`\theta` the angle between :math:`\mathbf{q}` and the axis of the prism, :math:`u = \cos\theta`, and :math:`\phi` the angle
+of :math:`\mathbf{q}_{\|}` in the plane of the cross section, the average is:
 
 .. math::
 
-    P(q) =  \sum_{j=1}^{N} w_j I(q\mathbf{u}_{j}, n, R, L)
+    P(q) = \frac{1}{\phi_{\mathrm{max}}} \int_{0}^{1} \int_{0}^{\phi_{\mathrm{max}}} I(\mathbf{q}(u, \phi), n, R, L) \, d\phi \, du
 
-.. figure:: img/fibonacci_sphere.png
-
-    Fibonacci sphere using N=5810 points.
+The symmetry of the regular polygon and of the intensity (:math:`I(\mathbf{q}) = I(-\mathbf{q})`) limits the range of :math:`\phi`,
+with :math:`\phi_{\mathrm{max}} = \pi/n` for even :math:`n` and :math:`\pi/(2n)` for odd :math:`n`.
+Both integrals are computed with Gauss-Legendre quadrature.
 
 Validation
 ----------
@@ -148,16 +144,12 @@ Authorship and Verification
 * **Last Reviewed by:** SM **Date:** 17 April 2026
 
 """
-import numpy as np
 from numpy import inf
-
-from sasmodels.special import sas_sinx_x
-from sasmodels.special.fibonacci import fibonacci_sphere
 
 name = "prism"
 title = "prism of different cross-sections"
 description = """
-        Model for prisms of different cross-sections with orientation average using the Fibonacci quadrature"""
+        Model for prisms of different cross-sections with orientation average using adaptive Gauss-Legendre quadrature"""
 category = "shape:polyhedron"
 #             ["name", "units", default, [lower, upper], "type", "description"],
 parameters = [["sld", "1e-6/Ang^2", 126., [-inf, inf], "sld",
@@ -172,262 +164,19 @@ parameters = [["sld", "1e-6/Ang^2", 126., [-inf, inf], "sld",
                "Length"]
                ]
 
-### Functions for geometrical calculations: volume, surface of the cross section, average radius, edge length etc.
-def form_volume(n_sides, radius_average, length):
-    """
-    Computes the volume of a nanoprism given its number of sides, average radius and length.
-    Parameters
-    ----------
-    n_sides : int
-        Number of sides of the regular polygon cross-section.
-    radius_average : float
-        Average radius of the regular polygon cross-section.
-    length : float
-        Length of the nanoprism.
-    Returns
-    -------
-    volume : float
-        Volume of the nanoprism.
-    """
-    n_sides = int(n_sides)
-    edge = edge_from_gyration_radius(n_sides, radius_average)
-    radius = radius_from_edge(n_sides, edge)
-    surface = surface_from_radius(n_sides, radius)
-    return surface * length
-
-def edge_from_gyration_radius(n_sides:int, gyr):
-    """
-    Computes the edge length of an n-sided regular polygon of average radius radius_average = gyr.
-    Parameters
-    ----------
-    n_sides : int
-        Number of sides of the regular polygon.
-    gyr : float
-        average radius of the regular polygon.
-    Returns
-    -------
-    edge : float
-        Edge length of the regular polygon.
-    """
-    n_sides = int(n_sides)
-    return (gyr * 2 * np.sin(np.pi/n_sides)) / np.sqrt(np.sinc(2/n_sides))
-
-def surface_from_radius(n_sides:int, radius):
-    """
-    Computes the area of an n-sided regular polygon of circumradius radius.
-    Parameters
-    ----------
-    n_sides : int
-        Number of sides of the regular polygon.
-    radius : float
-        Circumradius of the regular polygon.
-    Returns
-    -------
-    area : float
-        Area of the regular polygon.
-    """
-    return n_sides * (radius**2) * np.sin(np.pi/n_sides) * np.cos(np.pi/n_sides)
-
-def radius_from_edge(n_sides:int, edge):
-    """
-    Computes the circumradius of an n-sided regular polygon of edge length edge.
-    Parameters
-    ----------
-    n_sides : int
-        Number of sides of the regular polygon.
-    edge : float
-        Edge length of the regular polygon.
-    Returns
-    -------
-    radius : float
-        Circumradius of the regular polygon.
-    """
-    return edge/(2*np.sin(np.pi/n_sides))
-
-def shape_generator(n_sides, radius):
-    """
-    Computes the list of vertices of a n-sided regular polygon, of circumradius "radius".
-    Parameters
-    ----------
-    number_of_sides : int
-        Number of sides of the regular polygon.
-    radius : float
-        Circumradius of the regular polygon.
-    Returns
-    -------
-    vertices : np.ndarray shape (2, n)
-        List of the vertices of the regular polygon.
-    """
-    theta = np.linspace(0, 2 * np.pi, n_sides, endpoint=False)
-    return radius*np.vstack((np.cos(theta), np.sin(theta)))  # (2 x n)
-
-def edgecenters_generator(vertices:np.ndarray):
-    """
-    Computes the list of edge centers of a 2D shape defined by its vertices.
-    Parameters
-    ----------
-    vertices : np.ndarray shape (2, n)
-        list of the vertices of the 2D-shape each listed as a list of the 2D coordinates of the shape in the plane
-    Returns
-    -------
-    edgecenter : np.ndarray shape (2, n)
-        List of the edge centers of the 2D shape.
-    Preconditions
-    -------------
-    a loop, all in the plane
-    """
-    return (vertices + np.roll(vertices, -1, axis=1))/2
-
-def halfedges_generator(vertices:np.ndarray):
-    """
-    Computes the list of half-edges of a 2D shape defined by its vertices.
-    Parameters
-    ----------
-    vertices : np.ndarray shape (2, n)
-        list of the vertices of the 2D-shape each listed as a list of the 2D coordinates of the shape in the plane
-    Returns
-    -------
-    halfedge : np.ndarray shape (2, n)
-        List of the half-edges of the 2D shape.
-    Preconditions
-    -------------
-    a loop, all in the plane
-    """
-    return (np.roll(vertices, -1, axis=1) - vertices)/2
-
-# Form factor and intensity calculations
-# Reminder: the form factor is defined as: parallel factor (= complex function) * perpendicular factor (= sinc function)
-# see documentation and Reference [1] (Jules Marcone et al. "Form factor of prismatic particles for small-angle scattering analysis")
-
-def parallel_factor(vertices:np.ndarray, q:np.ndarray, c:float): # gives the area of the polygon at q==[0,0]
-    """
-    Computes the parallel form factor of a 2D shape defined by its vertices at a specific in-plane scattering vector q.
-    Parameters
-    ----------
-    vertices : np.ndarray shape (2, n)
-        list of the vertices of the 2D-shape each listed as a list of the
-        2D coordinates of the shape in the plane
-    q : np.ndarray shape (N, 2)
-        listed as a list of coordinates in the plane (q is q//)
-    c : float
-        an arbitrary constant
-    Returns
-    -------
-    parallel_factor : np.ndarray of complex, shape (N,)
-        Parallel form factor of the 2D shape at the specific in-plane scattering vector q.
-    Preconditions
-    -------------
-    a loop, all in the plane
-    """
-    qmodulus2 = q[:, 0]**2 + q[:, 1]**2
-    zero = qmodulus2 == 0
-    qmodulus2_safe = np.where(zero, 1.0, qmodulus2)
-    edgecenters = edgecenters_generator(vertices)
-    halfedges = halfedges_generator(vertices)
-    sum = 0
-    # for i in range(len(vertices)):
-    for i in range(vertices.shape[1]):
-        qEj = np.dot(q, halfedges[:,i]) # scalar_product(q, halfedges[i])
-        # triple_product = q[0]*halfedges[i][1]-q[1]*halfedges[i][0]
-        triple_product = q[:, 0]*halfedges[1, i]  - q[:, 1]*halfedges[0, i]
-        #The exp(iqRj) is rewritten as a sum of cos+isin because of the way math.exp() works (not allowing complex as input)
-        qRj = np.dot(q, edgecenters[:,i])
-        sum += triple_product * (sas_sinx_x(qEj)*(np.cos(qRj)+np.sin(qRj)*1J)-c)
-    amplitude = 2 / (1J * qmodulus2_safe) * sum
-    if np.any(zero):
-        # The zero-frequency limit of the polygon transform is its signed area.
-        amplitude[zero] = np.sum(edgecenters[0] * halfedges[1] - edgecenters[1] * halfedges[0])
-    return amplitude
-
-def Fqabc(qa, qb, qc, n_sides, radius_average, length): # Form factor in 3D of the nanoprism for (qa, qb, qc) scattering vector
-    """
-    Computes the form factor amplitude of a prism with a n-sided regular polygon cross-section and length for (qa, qb, qc) scattering vector.
-    Takes in account the parallel factor (complex function) and the perpendicular factor (sinc function).
-    Parameters
-    ----------
-    qa, qb, qc : np.ndarray shape (N,)
-        components of the scattering vector q
-    n_sides : int
-        Number of sides of the regular polygon cross-section.
-    radius_average : float
-        Average radius.
-    length : float
-        Length of the nanoprism.
-    Returns
-    -------
-    Fqabc : np.ndarray of complex, shape (N,)
-        Form factor amplitude of the nanoprism at the specific three dimensional q.
-    """
-    qab = np.vstack((qa, qb)).T
-    edge = edge_from_gyration_radius(n_sides, radius_average)
-    radius = radius_from_edge(n_sides,edge)
-    vertices = shape_generator(n_sides,radius)
-    perpendicular_factor_value = sas_sinx_x(qc*length/2) * length
-    parallel_factor_value = parallel_factor(vertices,qab,0.)
-    A = parallel_factor_value * perpendicular_factor_value
-    return A
-
-def Iqabc(qa,qb,qc,n_sides,radius_average, length): # proportionnal to the volume**2
-    """
-    Calls the function that computes the edge length and the scattered intensity.
-    Parameters
-    ----------
-    qa, qb, qc :  np.ndarray shape (N,)
-        components of the scattering vector q
-    n_sides : int
-        Number of sides of the regular polygon cross-section.
-    radius_average : float
-        Average radius of the regular polygon cross-section.
-    length : float
-        Length of the nanoprism.
-    Returns
-    -------
-    Iqabc : np.ndarray of float, shape (N,)
-        Scattered intensity of the nanoprism at the specific three dimensional q components.
-    """
-    n_sides = int(n_sides)
-    A = Fqabc(qa, qb, qc, n_sides, radius_average, length)
-    intensity = (np.abs(A))**2  # intensity is proportional to volume
-    return intensity
-
-def Iq(q, sld, sld_solvent, n_sides:int, radius_average:float, length:float, npoints_fibonacci:int= 500):
-    """
-    Computes the scattering intensity I(q) of nanoprisms averaged over all orientations using the Fibonacci quadrature.
-    The number of points on the sphere is set by npoints_fibonacci. Each point has an equal weight = 1/npoints_fibonacci.
-    Parameters
-    ----------
-    q : float ou array
-        Norm of the scattering vector
-    sld, sld_solvent :
-        Contrast of scattering length density
-    n_sides, radius_average, length :
-        Geometrical parameters of the prism
-    npoints_fibonacci : int
-        Number of Fibonacci points on the sphere, set to 500 by default
-        (higher number increases accuracy but also computation time, 500 is usually a good compromise)
-    Returns
-    -------
-    Iq : ndarray
-        Scattering intensity averaged over all orientations
-    """
-    n_sides = int(n_sides)
-    q = np.atleast_1d(q)
-    q_unit,w = fibonacci_sphere(npoints_fibonacci)   # shape (npoints, 3)
-    # Projections
-    qa = q[:, np.newaxis] * q_unit[:, 0][np.newaxis, :]
-    qb = q[:, np.newaxis] * q_unit[:, 1][np.newaxis, :]
-    qc = q[:, np.newaxis] * q_unit[:, 2][np.newaxis, :]
-    # # Compute intensity
-    intensity = Iqabc(qa.ravel(), qb.ravel(), qc.ravel(), n_sides, radius_average, length).reshape(qa.shape)
-    # Uniform average over the sphere
-    integral = np.mean(intensity, axis=1)
-    return (integral) * (sld - sld_solvent)**2 * 10**-4
-
-Iq.vectorized = True
+source = ["lib/adaptive.c", "prism.c"]
 
 tests = [
     [{"background": 0, "scale": 1, "n_sides": 4, "radius_average": 10, "length": 200, "sld": 1., "sld_solvent": 0.},
      [0.0, 0.01], [6.28318530718, 5.62789]],
     [{"background": 0, "scale": 1, "n_sides": 4, "radius_average": 10, "length": 200, "sld": 1., "sld_solvent": 0.},
      [0.01, 0.1], [5.62789, 0.73696]],
+    # High q values for large prisms, where a fixed number of orientations is not enough.
+    # Computed independently with a converged integral over all orientations.
+    [{"background": 0, "n_sides": 5, "radius_average": 500, "length": 5000, "sld": 126., "sld_solvent": 9.4},
+     [0.01, 0.1, 0.3], [5707670.683, 431.8193518, 5.175104901]],
+    [{"background": 0, "n_sides": 6, "radius_average": 1000, "length": 50, "sld": 126., "sld_solvent": 9.4},
+     0.1, 2682.260064],
+    [{"background": 0, "n_sides": 3, "radius_average": 1000, "length": 50, "sld": 126., "sld_solvent": 9.4},
+     0.1, 2747.99413],
 ]
