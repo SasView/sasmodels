@@ -40,7 +40,7 @@ from numpy import cos, ma, pi, sin, sqrt
 
 # pylint: disable=unused-import
 try:
-    from typing import Callable, Optional, Union
+    from typing import Any, Callable, Optional, Union
     Data = Union["Data1D", "Data2D", "SesansData"]
     OptArray = Optional[np.ndarray]
     OptLimits = Optional[tuple[float, float]]
@@ -52,9 +52,20 @@ except ImportError:
 RESID_RATIO = 0.25
 """Portion of the graph area to use for the residuals plot"""
 
+def deduce_qz(qx, qy, wavelength):
+    if wavelength is not None:
+        # we can deduce the value of qz from qx and qy
+        # if we have the wavelength
+        # this is how you convert qx, qy, and wavelength to qz
+        k0 = 2.0 * np.pi / wavelength
+        qz = k0 - np.sqrt(k0**2 - qx**2 - qy**2)
+    else:
+        qz = np.zeros_like(qx)
 
-def load_data(filename, index=0):
-    # type: (str, int) -> Data
+    return qz
+
+# TODO: set type for sasdata loader return (one or many)
+def load_data(filename: str, index: int = 0, wavelength: float|None = None) -> Any:
     """
     Load data using a sasview loader.
     """
@@ -82,6 +93,9 @@ def load_data(filename, index=0):
                          else np.zeros_like(data.x, dtype='bool'))
         elif hasattr(data, 'qx_data'):
             data.mask = ~data.mask
+            if wavelength is not None:
+                qz = deduce_qz(data.qx_data, data.qy_data, wavelength=wavelength)
+                data.qz_data = qz
     return datasets[index] if index != 'all' else datasets
 
 
@@ -379,9 +393,12 @@ def empty_data1D(q, resolution=0.0, L=0., dL=0.):
     data.filename = "fake data"
     return data
 
-
-def empty_data2D(qx, qy=None, resolution=0.0):
-    # type: (np.ndarray, OptArray, float) -> Data2D
+def empty_data2D(
+    qx: np.ndarray,
+    qy: np.ndarray|None = None,
+    resolution: float = 0.0,
+    wavelength: float|None = None
+) -> Data2D:
     """
     Create empty 2D data using the given mesh.
 
@@ -417,8 +434,11 @@ def empty_data2D(qx, qy=None, resolution=0.0):
     # pixel_size in mm, distance in m
     detector = Detector(pixel_size=(5, 5), distance=4)
     data.detector.append(detector)
-    data.source.wavelength = 5 # angstroms
+    data.source.wavelength = wavelength # angstroms
     data.source.wavelength_unit = "A"
+    if wavelength is not None:
+        qz = deduce_qz(data.qx_data, data.qy_data, wavelength=wavelength)
+        data.qz_data = qz
     return data
 
 
@@ -1235,23 +1255,28 @@ def _get_bins(qx, qy):
     x_size = xmax - xmin
     y_size = ymax - ymin
 
-    # estimate the # of pixels on each axes
-    npix_y = int(np.floor(np.sqrt(len(qx))))
-    npix_x = int(np.floor(len(qy) / npix_y))
+    # PAK: modified from sasview to preserve square pixels
+    # Pixels should be square. Use aspect ratio to compute nx and ny
+    # given nx ny ~ n and nx / ny ~ x_size / y_size
+    aspect = x_size / y_size
+    n = len(qx)
+    npix_x = int(np.round(np.sqrt(n*aspect)))
+    npix_y = int(np.round(n/npix_x))
 
     # bin size: x- & y-directions
     xstep = x_size / (npix_x - 1)
     ystep = y_size / (npix_y - 1)
+    step = (xstep + ystep)/2
 
     # max and min taking account of the bin sizes
-    xmax = xmax + xstep / 2.0
-    xmin = xmin - xstep / 2.0
-    ymax = ymax + ystep / 2.0
-    ymin = ymin - ystep / 2.0
+    xmax = xmax + step / 2.0
+    xmin = xmin - step / 2.0
+    ymax = ymax + step / 2.0
+    ymin = ymin - step / 2.0
 
     # store x and y bin centers in q space
-    x_bins = np.linspace(xmin, xmax, npix_x)
-    y_bins = np.linspace(ymin, ymax, npix_y)
+    x_bins = np.linspace(xmin, xmax, npix_x + 1)
+    y_bins = np.linspace(ymin, ymax, npix_y + 1)
 
     return x_bins, y_bins
 
